@@ -6,6 +6,9 @@ import {
   RedactionReviewPanel,
   type RedactionResult,
 } from "@/components/submissions/RedactionReviewPanel";
+import { SubmissionProgress } from "@/components/submissions/SubmissionProgress";
+import { getViewer } from "@/lib/auth/session";
+import { loadSubmissionStatus } from "@/lib/submissions/status";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Submission" };
@@ -28,6 +31,12 @@ export default async function SubmissionPage({ params }: PageProps) {
     .maybeSingle();
   if (error) console.error("SubmissionPage:", error);
   if (!data) notFound();
+
+  // First render shows the current step; the client component polls from there.
+  const viewer = await getViewer();
+  const progress = viewer ? await loadSubmissionStatus(supabase, id, viewer) : null;
+  if (progress && !progress.ok) console.error("SubmissionPage progress:", progress.error);
+  const initialStatus = progress?.ok ? progress.status : null;
 
   const report = (data.redaction_report ?? {}) as {
     findings?: RedactionResult["findings"];
@@ -54,6 +63,7 @@ export default async function SubmissionPage({ params }: PageProps) {
         data.source_type,
       ).replace(/_/g, " ")}`}
     >
+      {initialStatus ? <SubmissionProgress initial={initialStatus} /> : null}
       <RedactionReviewPanel result={result} />
     </SectionShell>
   );

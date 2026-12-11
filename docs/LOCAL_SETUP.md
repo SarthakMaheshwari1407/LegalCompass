@@ -181,10 +181,11 @@ Three checks run on every pull request (`.github/workflows/ci.yml`). Run the
 same ones locally before pushing:
 
 ```powershell
-# web: lint, then type-check (typecheck runs `next typegen` first)
+# web: lint, type-check (runs `next typegen` first), unit tests (vitest)
 cd web
 npm run lint
 npm run typecheck
+npm test
 cd ..
 
 # agent-service: unit tests + RLS tests
@@ -192,6 +193,10 @@ cd agent-service
 .\.venv\Scripts\python -m pytest -q
 cd ..
 ```
+
+Web unit tests live next to the code as `*.test.ts` (e.g.
+`web/lib/submissions/registerUpload.test.ts`: a repeated or simultaneous
+upload with the same `client_request_id` creates one submission).
 
 What the Python tests cover:
 

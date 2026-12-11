@@ -28,6 +28,10 @@ const MAX_BYTES = 15 * 1024 * 1024;
 export function RawUploadForm() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
+  // One id per chosen file, sent with every attempt to upload it. If a
+  // request is retried or the button double-clicked, the server recognises
+  // the id and returns the first submission instead of creating another.
+  const [clientRequestId, setClientRequestId] = useState<string | null>(null);
   const [sourceType, setSourceType] = useState<(typeof SOURCE_TYPES)[number]["value"]>("session_notes");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +54,7 @@ export function RawUploadForm() {
       const body = new FormData();
       body.set("file", file);
       body.set("source_type", sourceType);
+      if (clientRequestId) body.set("client_request_id", clientRequestId);
 
       const response = await fetch("/api/agent/ingest", {
         method: "POST",
@@ -61,7 +66,8 @@ export function RawUploadForm() {
         throw new Error(payload.error ?? "The upload could not be processed.");
       }
 
-      // Accepted: redaction runs in the background. The submission page shows
+      // Accepted (202), or already accepted earlier (200): either way,
+      // redaction runs in the background and the submission page shows
       // where it has got to.
       router.push(`/submissions/${payload.submission_id}`);
     } catch (caught) {
@@ -96,7 +102,9 @@ export function RawUploadForm() {
             type="file"
             accept={ACCEPTED}
             onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null);
+              const chosen = event.target.files?.[0] ?? null;
+              setFile(chosen);
+              setClientRequestId(chosen ? crypto.randomUUID() : null);
               setError(null);
             }}
           />

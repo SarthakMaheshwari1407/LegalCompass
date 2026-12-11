@@ -602,3 +602,88 @@ future routes).
    The work hasn't happened yet. 202 means "accepted for processing"; the
    client follows the submission's status instead of holding a connection
    open for minutes.
+
+## 2026-12-11 — Step 9: Async API + status in the UI
+
+**What changed:**
+- **Idempotent uploads.** The upload form generates a `client_request_id`
+  once per chosen file and sends it with every attempt.
+  `POST /api/agent/ingest` returns `202` for a new upload. A repeated id
+  returns `200` with the *first* submission (`duplicate: true`): no second
+  row and no second stored file.
+- **Status API.** New `GET /api/submissions/[id]/status` returns stage,
+  status, attempts and `last_error` from `submission_progress`, plus a
+  "phase" for the UI. Only the owning org or an admin gets an answer.
+- **Live progress.** The submission page shows a step indicator (Uploaded →
+  Extracting → Redacting → (Waiting for review) → Structuring → Draft ready)
+  and polls every 2 seconds until nothing more will happen without a person.
+- **Web unit tests.** Vitest, with 20 tests, now runs in CI.
+
+**Concepts used:** idempotency keys, check-then-act races, unique constraints
+as the real guarantee, HTTP 202 vs 200, polling with a stop condition,
+information hiding in errors, pure functions shared by server and client,
+test doubles that enforce the real invariant.
+
+**Why this design:**
+- *The key comes from the client.* Only the browser knows that two requests
+  are "the same click". The server can't tell a retry from a second,
+  deliberate upload of the same file. So the browser makes one UUID per
+  chosen file and resends it.
+- *Check first, but trust only the constraint.* The route first looks for
+  an existing row with that key, which makes the usual retry cheap (no
+  second file stored). That check alone has a race: two simultaneous
+  requests both see "nothing yet" and both continue. The
+  `unique (org_id, client_request_id)` constraint from Step 6 settles it:
+  the second INSERT fails with `23505`, that request deletes the file it
+  just stored, and it returns the winner's submission. A unit test runs
+  two uploads concurrently against a fake that enforces the same rule.
+- *200 vs 202.* 202 = "accepted, work will happen later". A replay returns
+  200 with `duplicate: true` because nothing new was accepted, and the
+  client can tell the two apart while handling both the same way.
+- *Polling, not websockets.* A 2-second poll of one small JSON endpoint is
+  simple, works through every proxy, and is easy to reason about. It stops
+  on a resting state: draft ready, failed, or waiting for review, which
+  can take an admin days, so polling would just burn requests.
+- *Errors are shown only once final.* While a step is retrying,
+  `last_error` is internal noise (a 429, a timeout). The org sees it only
+  once the job is dead, when it says what to fix; admins always see it.
+- *One mapping, two callers.* `describeProgress()` is pure and used both by
+  the API and by the page's first render (through `loadSubmissionStatus`),
+  so the server-rendered state and the polled state can't disagree.
+
+**Tested by breaking it.** Turning off the `23505` handling makes the
+concurrent-upload test fail.
+
+**Smoke test on the running app:**
+- the same `client_request_id` twice gave 202, then 200 with the same id,
+  one row and one stored file;
+- a missing or invalid id gave 422 with a clear message;
+- status access: anonymous 401, another org 404, admin 200;
+- with the worker on FakeLLM, the status went uploaded → extracting →
+  redacting → draft ready, and the page rendered every step done with an
+  "Open the draft" link.
+
+**Alternatives considered:**
+- server-side dedupe by file hash: wrong, since uploading the same notes
+  twice on purpose is allowed, and it still needs a constraint for races;
+- an `Idempotency-Key` header with a generic replay cache (more machinery
+  for one endpoint);
+- websockets or Supabase Realtime for progress (more moving parts, and
+  Realtime would need its own RLS-safe channel);
+- React Testing Library for the component (kept the new dependencies to
+  Vitest only; the logic it renders is tested as pure functions).
+
+**Likely interview questions:**
+1. *How do you make an upload endpoint safe to retry?*
+   The client sends an idempotency key; the server stores it with a unique
+   constraint; a repeat returns the original result. The pre-check is an
+   optimisation. The constraint handles the race.
+2. *Two identical requests arrive at the same millisecond. Walk me through
+   it.*
+   Both pass the lookup and both store a file. One INSERT wins; the other
+   gets a unique violation, deletes its own file, reads the winner's row
+   and returns it with 200.
+3. *Why poll instead of pushing updates?*
+   For a few-minute background job, polling one cheap endpoint every 2s is
+   simpler and more robust than a persistent connection. The important
+   detail is stopping on a final or resting state.

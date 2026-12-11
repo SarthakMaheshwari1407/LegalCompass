@@ -2147,4 +2147,20 @@ a.admin-stat:hover { border-color: var(--brand); }
   border-left-color: #8b5cf6;
 }
 
-
+/* Upload progress (components/submissions/SubmissionProgress.tsx) */
+.submission-progress { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); margin-top: 18px; padding: 16px 18px; }
+.progress-steps { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
+.progress-step { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.progress-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 50%; }
+.progress-done { color: var(--worked-strong); }
+.progress-done .progress-icon { border-color: var(--worked-strong); }
+.progress-current { color: var(--ink); }
+.progress-current .progress-icon { border-color: var(--brand); color: var(--brand); }
+.progress-failed { color: var(--failed-strong); }
+.progress-failed .progress-icon { border-color: var(--failed-strong); }
+.progress-note { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.progress-note a { color: var(--brand); font-weight: 700; }
+.submission-progress .form-error { margin: 12px 0 0; }
+.spin { animation: progress-spin 1s linear infinite; }
+@keyframes progress-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
