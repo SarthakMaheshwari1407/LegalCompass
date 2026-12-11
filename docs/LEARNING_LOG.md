@@ -292,3 +292,103 @@ roles, so the migrations wouldn't apply).
 3. *A test is flaky because of injected random failures. What do you do?*
    Seed the random generator (`FAKE_LLM_SEED`), or for exact behaviour use a
    queued sequence (`fail_next("429", "429")`) instead of a rate.
+
+## 2026-12-11 — Step 6: Job queue schema
+
+**What changed:** New migration `20261211020000_ingestion_job_queue.sql`
+(mirrored in `schema.sql`):
+- enums `job_status` (queued, running, succeeded, waiting_review, dead) and
+  `job_stage` (extract, redact, structure, embed_post);
+- table `ingestion_jobs`: one row per stage per submission, with attempts,
+  `run_after`, lease columns (`locked_by`, `lease_until`) and `last_error`;
+- two partial indexes, an `updated_at` trigger, and a
+  `raw_submissions.client_request_id` column, unique per org;
+- an AFTER INSERT trigger that enqueues the `extract` job;
+- RLS (orgs read their own jobs, admins read all, only the service role
+  writes);
+- a `submission_progress` view.
+
+18 new database tests (79 in total). No worker yet; that is Step 7, so for
+now new uploads get a queued job that nothing picks up.
+
+**Concepts used:** Postgres as a job queue, `SELECT … FOR UPDATE SKIP
+LOCKED`, leases, fencing tokens, the dual-write problem, transactional
+enqueue, partial indexes, idempotency keys, `security_invoker` views,
+defence in depth (RLS *and* revoked grants).
+
+**SKIP LOCKED, explained.** Several workers run the same claim query:
+
+```sql
+select id from ingestion_jobs
+where status = 'queued' and run_after <= now()
+order by run_after
+limit 1
+for update skip locked;
+```
+
+`FOR UPDATE` locks the row it returns until the worker's transaction ends.
+Without `SKIP LOCKED`, a second worker reaching the same row would *wait* for
+that lock, so workers queue up behind each other. With `SKIP LOCKED` it
+simply skips rows another transaction has locked and takes the next one.
+N workers each get a different job, with no waiting and no double-claiming.
+The worker then marks its job `running` with a lease (`lease_until = now() +
+30s`) and commits. The row lock is gone after that commit; from then on the
+lease is what says "this job is taken".
+
+**Why the lease, and why fencing.** A row lock only lasts one transaction,
+and a worker can't hold a transaction open across a 60-second LLM call. So
+ownership is a lease: if the worker crashes, `lease_until` passes and another
+worker may reclaim the job. But then the "dead" worker might wake up and try
+to finish a job someone else now owns. Fencing stops that: completing a job is
+`update … where id = $1 and locked_by = $me and attempts = $my_attempt`. If
+the job was reclaimed, `attempts` has moved on, 0 rows match, and the stale
+result is thrown away.
+
+**Why the trigger avoids the dual-write problem.** If the API did "insert
+submission" and then, separately, "enqueue job", a crash, timeout or deploy
+between the two leaves a submission that will never be processed. Doing
+the two writes in the other order is no better: you get a job for a
+submission that doesn't exist. The AFTER INSERT trigger runs *inside the
+same transaction* as the submission insert, so Postgres commits both rows
+or neither. A test proves it: a rolled-back upload leaves no job behind.
+(A separate message broker would need an "outbox" table to get the same
+guarantee; a queue in the same database gets it for free.)
+
+**Why this design:**
+- *Partial indexes.* The claim query only touches due, queued jobs, and the
+  reaper (the job that reclaims expired leases) only touches running jobs
+  with an expired lease. Indexing just those rows keeps the indexes tiny
+  even after thousands of finished jobs.
+- *`unique (submission_id, stage)`.* A retry updates the existing row
+  instead of creating duplicates, and `on conflict do nothing` makes the
+  enqueue itself idempotent.
+- *`client_request_id`.* The browser sends the same UUID on every retry of
+  one upload, so a double-click can't create two submissions or two job
+  chains.
+- *Writes locked twice.* RLS has no write policies, and insert, update and
+  delete are also revoked from anon and authenticated, so a future policy
+  added by mistake still can't open writes up.
+
+**Alternatives considered:** Redis/RQ or SQS (another service to run, and
+enqueueing would be a dual write without an outbox); `pg_notify` alone
+(notifications are lost if no worker is listening, so you still need a
+table); advisory locks (they don't survive across transactions and are
+harder to inspect than a row with a status); one job row per submission with
+a `stage` column that moves forward (it loses the per-stage attempt history
+and error).
+
+**Likely interview questions:**
+1. *Two workers poll the queue at the same moment. How do you stop them
+   taking the same job?*
+   `FOR UPDATE SKIP LOCKED`: the first locks the row, the second skips
+   locked rows and takes the next one. Then a lease, not the lock, marks
+   ownership while the slow work runs.
+2. *A worker crashes mid-job. What happens?*
+   Its lease expires; the reaper (or the claim query) makes the job
+   claimable again, and `attempts` goes up. If the old worker comes back,
+   its fenced update matches 0 rows because `attempts` changed.
+3. *What is the dual-write problem and how did you avoid it?*
+   Writing to two systems (database and queue) without one transaction
+   means a crash between them loses or duplicates work. The job is
+   inserted by a trigger in the same Postgres transaction as the upload,
+   so both commit or neither does.
