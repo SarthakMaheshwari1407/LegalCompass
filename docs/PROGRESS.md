@@ -15,6 +15,7 @@ SPRINT MODE: ON
 - Step 10 — Admin queue page + dead-letter queue — PR #12 — merged 2026-12-11
 - Step 13 — Hybrid redaction + measured accuracy — PR #13 — merged 2026-12-11
   (eval PARTIAL; Sarthak chose to merge now and finish the numbers later)
+- Step 14 — Audit log, encryption, retention — PR #14 — merged 2026-12-11 (tag v0.3-redaction-and-privacy)
 
 ## In progress
 - (none)
@@ -27,6 +28,11 @@ SPRINT MODE: ON
   (branch docs/redaction-eval-results), then tag `v0.3-redaction-eval`.
 - The same free-tier quota is shared with the app's AI features: when it is used
   up, AI routes fail until the daily reset.
+- Privacy (Step 14) gaps, see docs/PRIVACY.md: rejected/failed submissions are
+  not purged by retention yet; the worker connects as `postgres` (production
+  needs a dedicated role); the audit chain should be anchored outside the DB.
+- The worker needs EXTRACTED_TEXT_MASTER_KEY in agent-service/.env (refuses to
+  start without it). Losing it makes stored extracted text unreadable.
 - Lint and tsc pass as of Step 3 (the 27 imported lint errors are fixed).
 - Remaining minor authz notes: `post_feedback_summary` view bypasses RLS
   (exposes counts for unpublished posts).
@@ -35,8 +41,7 @@ SPRINT MODE: ON
   `schema.sql` would not fail CI. Revisit when convenient.
 - Embeddings: only approved posts are embedded (seed + backfill script).
   Embedding on approval is wired up in Step 8 (embed_post job).
-- Tests: 138 pytest tests (FakeLLM, redaction, retrieval, RLS, worker,
-  pipeline) + 34 vitest tests.
+- Tests: 213 pytest tests + 34 vitest tests.
   Worker tests commit real rows and fail if other queued jobs exist
   (run `supabase db reset` first). RLS tests
   need `supabase start`; locally they skip without it, in CI they fail.
@@ -69,6 +74,8 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 14 — Audit log, encryption, retention (branch feat/privacy-hardening)
+- Step 12 — Benchmark (branch perf/benchmark)
+  (PROMPTS.md says to run Step 19, the README, at the end of Phase 1; skipped
+  on purpose: Sarthak asked to run it himself at the end via Prompt C.)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18

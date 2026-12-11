@@ -97,7 +97,9 @@ class Worker:
     async def _slot(self) -> None:
         while not self._stopping.is_set():
             try:
-                job = await claim_job(self.pool, self.worker_id, self.config.lease_seconds)
+                job = await claim_job(
+                    self.pool, self.worker_id, self.config.lease_seconds, list(self.handlers)
+                )
             except Exception:  # noqa: BLE001 - the database may be briefly away
                 log.exception("worker %s: claim failed", self.worker_id)
                 await self._idle()

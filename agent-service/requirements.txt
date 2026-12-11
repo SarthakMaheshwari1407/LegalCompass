@@ -15,3 +15,9 @@ python-pptx>=1.0
 # and completing a job need real multi-statement transactions, which the
 # Supabase REST client cannot do. `pool` shares connections between slots.
 psycopg[binary,pool]>=3.2
+
+# Envelope encryption of extracted text (AES-256-GCM, app/services/envelope.py).
+# Already installed as a dependency of google-auth; listed because we use it
+# directly. The alternative, pgcrypto in the database, would put the key in
+# SQL sessions and logs.
+cryptography>=42

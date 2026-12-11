@@ -4,7 +4,7 @@ import { Check, ShieldAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { RedactionReviewPanel } from "@/components/submissions/RedactionReviewPanel";
+import { RedactionReviewPanel, type RedactionResult } from "@/components/submissions/RedactionReviewPanel";
 import { Button } from "@/components/ui/Button";
 import type { ReviewItem } from "@/lib/data/ingestionQueue";
 
@@ -19,10 +19,37 @@ export function ReviewQueue({ initialItems }: { initialItems: ReviewItem[] }) {
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [openId, setOpenId] = useState<string | null>(null);
+  // Redacted text is fetched per item when an admin opens it; each fetch is
+  // written to the audit log on the server.
+  const [opened, setOpened] = useState<Record<string, RedactionResult>>({});
+  const [loadingId, setLoadingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function toggleRedaction(item: ReviewItem) {
+    if (openId === item.id) {
+      setOpenId(null);
+      return;
+    }
+    if (!opened[item.id]) {
+      setLoadingId(item.id);
+      setError(null);
+      try {
+        const response = await fetch(`/api/admin/submissions/${item.id}/redaction`, { cache: "no-store" });
+        const payload = (await response.json()) as RedactionResult & { error?: string };
+        if (!response.ok) throw new Error(payload.error ?? "The redaction could not be loaded.");
+        setOpened((current) => ({ ...current, [item.id]: payload }));
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "The redaction could not be loaded.");
+        return;
+      } finally {
+        setLoadingId(null);
+      }
+    }
+    setOpenId(item.id);
+  }
 
   async function decide(item: ReviewItem, decision: Decision) {
     setBusyId(item.id);
@@ -82,9 +109,14 @@ export function ReviewQueue({ initialItems }: { initialItems: ReviewItem[] }) {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setOpenId(openId === item.id ? null : item.id)}
+              onClick={() => void toggleRedaction(item)}
+              disabled={loadingId === item.id}
             >
-              {openId === item.id ? "Hide redaction" : "Review redaction"}
+              {loadingId === item.id
+                ? "Loading…"
+                : openId === item.id
+                  ? "Hide redaction"
+                  : "Review redaction"}
             </Button>
             <Button
               type="button"
@@ -133,8 +165,8 @@ export function ReviewQueue({ initialItems }: { initialItems: ReviewItem[] }) {
             </form>
           ) : null}
 
-          {openId === item.id ? (
-            <RedactionReviewPanel result={item.result} showNextStep={false} />
+          {openId === item.id && opened[item.id] ? (
+            <RedactionReviewPanel result={opened[item.id]} showNextStep={false} />
           ) : null}
         </article>
       ))}

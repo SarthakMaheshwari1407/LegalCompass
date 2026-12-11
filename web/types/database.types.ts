@@ -24,7 +24,7 @@ export type ReportStatus = "open" | "resolved" | "dismissed";
 export type SubmissionSource = "session_notes" | "transcript" | "slide_deck" | "other";
 export type RedactionStatus = "processing" | "needs_manual_review" | "cleared" | "failed";
 export type JobStatus = "queued" | "running" | "succeeded" | "waiting_review" | "dead";
-export type JobStage = "extract" | "redact" | "structure" | "embed_post";
+export type JobStage = "extract" | "redact" | "structure" | "embed_post" | "retention_sweep";
 
 type Profile = {
   id: string;
@@ -195,7 +195,24 @@ type RawSubmission = {
   reviewed_at: string | null;
   /** one UUID per upload attempt; unique per org (idempotent uploads) */
   client_request_id: string | null;
+  /** when the redaction was cleared; retention counts from here */
+  cleared_at: string | null;
+  /** when the retention sweep removed the raw file and extracted text */
+  purged_at: string | null;
   created_at: string;
+};
+
+/** Append-only, hash-chained. Admins may read; nobody may write directly. */
+type AuditEvent = {
+  id: number;
+  at: string;
+  actor_id: string | null;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  details: Json;
+  prev_hash: string;
+  hash: string;
 };
 
 /** Written only by the service role; orgs and admins may read. */
@@ -354,9 +371,12 @@ export type Database = {
           | "reviewed_by"
           | "reviewed_at"
           | "client_request_id"
+          | "cleared_at"
+          | "purged_at"
           | "created_at"
         >
       >;
+      audit_events: Table<AuditEvent, never>;
       ingestion_jobs: Table<
         IngestionJob,
         Defaulted<
@@ -388,7 +408,13 @@ export type Database = {
       raw_submissions_review: {
         Row: Omit<
           RawSubmission,
-          "storage_path" | "extracted_text" | "reviewed_by" | "reviewed_at" | "client_request_id"
+          | "storage_path"
+          | "extracted_text"
+          | "reviewed_by"
+          | "reviewed_at"
+          | "client_request_id"
+          | "cleared_at"
+          | "purged_at"
         >;
         Relationships: [];
       };
@@ -451,6 +477,8 @@ export type Database = {
       };
       /** Admin only. False when the job isn't dead or was rejected in review. */
       requeue_ingestion_job: { Args: { p_job_id: number }; Returns: boolean };
+      /** Admin only: writes a submission.viewed audit event. */
+      record_submission_view: { Args: { p_submission_id: string }; Returns: undefined };
     };
     Enums: {
       user_role: UserRole;

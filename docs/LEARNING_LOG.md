@@ -871,3 +871,99 @@ written within the same second, so the stale `.pyc` was trusted. Clearing
    The next step is harder cases (OCR noise, Kannada script, spelled-out
    numbers, indirect identifiers) and agreeing the labelling policy for
    relationships and amounts.
+
+## 2026-12-11 — Step 14: Audit log, encryption, retention
+
+**What changed:**
+- **Tamper-evident audit log.**
+  - `audit_events`, hash-chained and append-only: triggers refuse
+    UPDATE/DELETE/TRUNCATE for every role.
+  - Events are written by database triggers for review decisions,
+    moderation, org verification and requeues; an RPC records admin views of
+    redacted text.
+  - `scripts/verify_audit_chain.py` recomputes the chain and names any
+    broken row.
+- **Envelope encryption** of `extracted_text`: a random AES-256-GCM key per
+  value, wrapped by a master key that only the worker has, with the
+  submission id bound in. A CHECK constraint refuses plaintext.
+- **Retention:** a self-scheduling `retention_sweep` job on our own queue
+  deletes raw files and wipes extracted text 30 days after clearance, with
+  an audit event per purge.
+- **Data minimisation:** the admin queue now fetches redacted text one item
+  at a time through an audited endpoint.
+- Workers now claim only stages they have handlers for.
+- 213 Python tests (28 new). Full write-up: `docs/PRIVACY.md`.
+
+**Concepts used:** hash chains (tamper evidence vs. tamper proofing),
+append-only enforcement in the database, advisory locks for serial
+appends, envelope encryption (DEK/KEK), AEAD with associated data, key
+rotation, KMS mapping, data retention and minimisation, self-scheduling
+jobs, defence in depth.
+
+**Why this design:**
+- *Tamper-evident, not tamper-proof.* A database superuser can always
+  disable triggers. The goal is that they can't do it *unnoticed*:
+  - each row's hash covers the previous row's hash, so an edit or a
+    deletion breaks the chain from that point on;
+  - the remaining hole (rewriting the whole chain) is closed by publishing
+    the latest hash outside the database.
+- *Hash the right text.* The canonical form is length-prefixed fields
+  (`5:hello`), so no combination of values can produce the same text as
+  another. The timestamp is rendered in UTC so the session's time zone
+  can't change it, and jsonb's own normalised text is used for details.
+- *Ids in chain order.* If ids came from a default before the lock was
+  taken, two concurrent inserts could chain in the opposite order to their
+  ids, and verification by id would report a false break. The trigger
+  takes the lock *then* assigns the id.
+- *Log in the database, not the routes.* Triggers log every change, from
+  any route, script or SQL session, with the actor taken from the session.
+  The web app can't skip an event or forge one.
+- *Envelope encryption.* A key per value means the master key never
+  touches the data; rotating it only re-wraps the small data keys; and in
+  production the master key is a KMS key that never leaves the KMS. Binding
+  the row id as associated data stops ciphertext being swapped between
+  rows.
+- *Retention on our own queue.* A sweep that queues its successor needs no
+  cron, inherits leases and retries, and is visible in the admin queue like
+  any other job. Files are deleted before the database update, so a
+  half-finished sweep is safely redone.
+- *Workers claim only what they can handle.* Needed so test workers don't
+  grab the system's sweep, and in production it allows specialised
+  workers, e.g. a separate embedding worker.
+
+**Proved on the running stack:**
+- an upload's `extracted_text` is stored as `enc:v1:local-1:…`;
+- an admin view, a post approval and a retention purge all produced audit
+  events;
+- the sweep deleted the real file from local storage;
+- `verify_audit_chain.py` reported the chain intact (exit 0);
+- a plain UPDATE was refused even for the superuser;
+- after a superuser disabled the triggers and edited row 2, the script
+  reported "event 2: its contents no longer match its hash" (exit 1).
+
+**Alternatives considered:**
+- pgcrypto in the database (the key would pass through SQL sessions and
+  logs);
+- Supabase Vault (keeps the key in the same database it protects);
+- pgaudit (logs statements, not business events, and isn't tamper-evident);
+- a cron service for retention (another moving part; our queue already has
+  leases and retries);
+- logging from the web routes (misses changes made any other way, and the
+  app could forge events).
+
+**Likely interview questions:**
+1. *How does your audit log detect tampering, and what can't it detect?*
+   Each row's hash covers the previous row's hash and its own fields, so an
+   edit or deletion breaks the chain from that row on. It can't detect a
+   full, consistent rewrite of the whole chain, so you anchor the latest
+   hash outside the database regularly.
+2. *What is envelope encryption and why use it?*
+   Encrypt data with a per-item data key, encrypt that key with a master
+   key (KEK) held in a KMS. The master key never touches the data,
+   rotation re-wraps keys instead of re-encrypting documents, and access
+   to the master key is centrally controlled and logged.
+3. *How do you guarantee old raw data actually gets deleted?*
+   A scheduled sweep on the job queue: it deletes files and wipes the text
+   after N days, writes an audit event for each purge, and reschedules
+   itself, with retries and visibility from the queue. A test proves a
+   31-day-old item is purged and a 5-day-old one is kept.

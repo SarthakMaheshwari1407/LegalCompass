@@ -44,7 +44,8 @@ export type JobRow = {
   /** an upload's job, or a post's embed_post job */
   target:
     | { kind: "submission"; id: string; label: string; organizationName: string; rejected: boolean }
-    | { kind: "post"; id: string; label: string };
+    | { kind: "post"; id: string; label: string }
+    | { kind: "system"; label: string };
 };
 
 type Loaded<T> = { data: T; error: boolean };
@@ -91,7 +92,9 @@ export async function getReviewItems(): Promise<Loaded<ReviewItem[]>> {
   const { data, error } = await supabase
     .from("raw_submissions_review")
     .select(
-      "id, org_id, original_filename, source_type, redaction_status, redaction_report, redacted_text, redaction_error, created_at",
+      // No redacted_text: it is fetched (and the view audited) only when an
+      // admin opens one item. See /api/admin/submissions/[id]/redaction.
+      "id, org_id, original_filename, source_type, redaction_status, redaction_report, redaction_error, created_at",
     )
     .eq("redaction_status", "needs_manual_review")
     .order("created_at", { ascending: true });
@@ -121,7 +124,7 @@ export async function getReviewItems(): Promise<Loaded<ReviewItem[]>> {
         residual_risk: report.residual_risk,
         chunk_count: report.chunk_count,
         reason: report.reason ?? row.redaction_error,
-        redacted_text: row.redacted_text,
+        redacted_text: null,
       },
     };
   });
@@ -193,7 +196,9 @@ export async function getJobRows(tab: Exclude<QueueTab, "review">): Promise<Load
             // A person turned it down: requeueing would just undo that decision.
             rejected: submission?.redaction_status === "failed" && Boolean(submission.reviewed_by),
           }
-        : { kind: "post", id: job.post_id ?? "", label: postTitle.get(job.post_id ?? "") ?? "Deleted post" },
+        : job.post_id
+          ? { kind: "post", id: job.post_id, label: postTitle.get(job.post_id) ?? "Deleted post" }
+          : { kind: "system", label: "Retention sweep" },
     };
   });
   return { data: rows, error: Boolean(error || lookupError) };

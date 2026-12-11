@@ -17,6 +17,7 @@ from collections.abc import Callable
 
 import psycopg
 
+from app.services.envelope import encrypt_text
 from app.worker.runner import Worker, WorkerConfig
 
 FAST = WorkerConfig(
@@ -57,6 +58,10 @@ class Seed:
         Extra keyword arguments set raw_submissions columns directly
         (e.g. extracted_text=..., redaction_status='cleared').
         """
+        # extracted_text is stored encrypted (a CHECK constraint refuses
+        # plaintext), and the envelope is bound to the row id, so it is
+        # written after the row exists, exactly as the worker does.
+        extracted_text = columns.pop("extracted_text", None)
         values = {
             "org_id": self.org_id,
             "source_type": "session_notes",
@@ -70,6 +75,11 @@ class Seed:
             f"insert into raw_submissions ({names}) values ({placeholders}) returning id",
             list(values.values()),
         ).fetchone()
+        if extracted_text is not None:
+            self.conn.execute(
+                "update raw_submissions set extracted_text = %s where id = %s",
+                [encrypt_text(extracted_text, str(row[0])), row[0]],
+            )
         return row[0]
 
     def submissions(self, count: int) -> list[uuid.UUID]:

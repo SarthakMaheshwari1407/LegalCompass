@@ -19,6 +19,7 @@ from app.config import settings
 from app.schemas.response_schemas import RedactionChunkResult, StructuredInsight
 from app.worker import pipeline as pipeline_module
 from app.worker.jobs import claim_job
+from app.services.envelope import decrypt_text
 from app.worker.pipeline import Pipeline, chunk_hash
 from app.worker.runner import Worker
 from tests.worker_support import FAST, Seed
@@ -40,6 +41,10 @@ class FakeStorage:
             raise FileNotFoundError(path)
         return self.files[path]
 
+    async def remove(self, paths: list[str]) -> None:
+        for path in paths:
+            self.files.pop(path, None)  # like storage: removing a missing file is fine
+
 
 @pytest.fixture
 def storage() -> FakeStorage:
@@ -51,8 +56,10 @@ def worker(pool, storage) -> Worker:
     async def fake_embed(text: str) -> list[float]:
         return FAKE_VECTOR
 
-    pipeline = Pipeline(pool, download=storage.download, embed=fake_embed)
-    return Worker(pool, handlers=pipeline.handlers(), config=FAST)
+    pipeline = Pipeline(pool, download=storage.download, remove=storage.remove, embed=fake_embed)
+    # The retention sweep has its own tests: leave the system's sweep job alone.
+    handlers = {stage: h for stage, h in pipeline.handlers().items() if stage != "retention_sweep"}
+    return Worker(pool, handlers=handlers, config=FAST)
 
 
 @pytest.fixture
@@ -79,7 +86,9 @@ def upload(seed: Seed, storage: FakeStorage, text: str, filename: str = "notes.t
 
 async def step(worker: Worker) -> None:
     """Claim the next due job and run it exactly as the worker loop would."""
-    job = await claim_job(worker.pool, worker.worker_id, worker.config.lease_seconds)
+    job = await claim_job(
+        worker.pool, worker.worker_id, worker.config.lease_seconds, list(worker.handlers)
+    )
     assert job is not None, "expected a due job"
     await worker.run_job(job)
 
@@ -113,7 +122,10 @@ async def test_extract_stores_the_text_and_queues_redact(seed, storage, worker):
 
     await step(worker)
 
-    assert seed.column(submission, "extracted_text") == "Session notes.\nSecond paragraph."
+    stored = seed.column(submission, "extracted_text")
+    assert stored.startswith("enc:v1:test-1:")  # never plaintext in the database
+    assert "Session notes" not in stored
+    assert decrypt_text(stored, str(submission)) == "Session notes.\nSecond paragraph."
     assert seed.job(submission, "extract")["status"] == "succeeded"
     assert seed.job(submission, "redact")["status"] == "queued"
 
@@ -493,3 +505,76 @@ async def test_a_dead_structure_job_keeps_the_cleared_redaction(seed, worker, fa
     await step(worker)
     assert seed.job(submission, "structure")["status"] == "succeeded"
     assert seed.column(submission, "linked_post_id") is not None
+
+
+# ---------------------------------------------------------------------------
+# retention sweep
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def sweeper(pool, storage) -> Worker:
+    """A worker that only runs the retention sweep, with fake storage."""
+    pipeline = Pipeline(pool, download=storage.download, remove=storage.remove)
+    return Worker(pool, handlers={"retention_sweep": pipeline.retention_sweep}, config=FAST)
+
+
+def sweep_is_due(seed: Seed) -> None:
+    """Make sure a sweep job exists and is due now (the system keeps one queued)."""
+    seed.conn.execute(
+        """insert into ingestion_jobs (stage)
+           select 'retention_sweep' where not exists (
+               select 1 from ingestion_jobs where stage = 'retention_sweep' and status = 'queued')"""
+    )
+    seed.conn.execute(
+        "update ingestion_jobs set run_after = now() where stage = 'retention_sweep' and status = 'queued'"
+    )
+
+
+def cleared_days_ago(seed: Seed, storage: FakeStorage, days: int) -> uuid.UUID:
+    submission = seed.submission(
+        "old-notes.txt", redaction_status="cleared", redacted_text="[REDACTED: PERSON] said…",
+        extracted_text="Ramesh said…",
+    )
+    storage.files[seed.column(submission, "storage_path")] = b"Ramesh said..."
+    seed.conn.execute(
+        "update raw_submissions set cleared_at = now() - make_interval(days => %s) where id = %s",
+        [days, submission],
+    )
+    return submission
+
+
+async def test_retention_purges_raw_material_after_n_days(seed, storage, sweeper):
+    old = cleared_days_ago(seed, storage, settings.retention_days + 1)
+    recent = cleared_days_ago(seed, storage, 5)
+    sweep_is_due(seed)
+
+    await step(sweeper)
+
+    # The old upload's raw file and extracted text are gone; what people work
+    # with (the redacted text) stays.
+    assert seed.column(old, "storage_path") not in storage.files
+    assert seed.column(old, "extracted_text") is None
+    assert seed.column(old, "purged_at") is not None
+    assert seed.column(old, "redacted_text") == "[REDACTED: PERSON] said…"
+    event = seed.conn.execute(
+        "select action, details from audit_events where target_id = %s", [str(old)]
+    ).fetchone()
+    assert event == ("submission.retention_purged", {"retention_days": settings.retention_days})
+
+    # The recent one is untouched.
+    assert seed.column(recent, "storage_path") in storage.files
+    assert seed.column(recent, "extracted_text") is not None
+    assert seed.column(recent, "purged_at") is None
+
+
+async def test_each_sweep_schedules_the_next(seed, storage, sweeper):
+    sweep_is_due(seed)
+
+    await step(sweeper)
+
+    waiting = seed.conn.execute(
+        """select count(*), min(run_after) > now() + interval '50 minutes'
+           from ingestion_jobs where stage = 'retention_sweep' and status = 'queued'"""
+    ).fetchone()
+    assert waiting == (1, True)  # exactly one, about an hour out

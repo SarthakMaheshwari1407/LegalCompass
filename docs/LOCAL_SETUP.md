@@ -239,9 +239,19 @@ cd agent-service
 .\.venv\Scripts\python -m app.worker     # Ctrl+C stops it gracefully
 ```
 
-It needs `DATABASE_URL` in `agent-service/.env` (the local database:
-`postgresql://postgres:postgres@127.0.0.1:54322/postgres`). It claims jobs
-from `ingestion_jobs` and runs their stages:
+It needs two settings in `agent-service/.env`:
+
+- `DATABASE_URL`: the local database,
+  `postgresql://postgres:postgres@127.0.0.1:54322/postgres`;
+- `EXTRACTED_TEXT_MASTER_KEY`: the worker encrypts extracted text with it.
+  Generate one once:
+
+  ```powershell
+  .\.venv\Scripts\python -c "from app.services.envelope import generate_master_key; print(generate_master_key())"
+  ```
+
+The worker refuses to start without a valid master key. It claims jobs from
+`ingestion_jobs` and runs their stages:
 
 - **extract**: download the upload, extract its text;
 - **redact**: LLM redaction, at most `REDACTION_CONCURRENCY` (default 3)
@@ -249,7 +259,12 @@ from `ingestion_jobs` and runs their stages:
   missing ones;
 - **structure**: turn the cleared text into a *draft* post for the org to
   review;
-- **embed_post**: runs when an admin approves a post.
+- **embed_post**: runs when an admin approves a post;
+- **retention_sweep**: hourly, removes raw files and extracted text
+  `RETENTION_DAYS` (default 30) after clearance (see docs/PRIVACY.md).
+
+Check the audit log hasn't been tampered with:
+`.\.venv\Scripts\python scriptserify_audit_chain.py`
 
 A risky or long document stops after redact (`waiting_review`) until an admin
 clears it in `/ingestion-queue`. Embedding needs `GEMINI_API_KEY`; without it

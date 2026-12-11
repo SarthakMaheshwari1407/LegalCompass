@@ -45,8 +45,10 @@ const RUNNING_PHASE: Record<JobStage, Phase> = {
   extract: "extracting",
   redact: "redacting",
   structure: "structuring",
-  // embed_post jobs belong to posts, never to a submission's progress
+  // embed_post jobs belong to posts and the sweep to nobody: neither is ever
+  // part of a submission's progress
   embed_post: "draft_ready",
+  retention_sweep: "draft_ready",
 };
 
 /** Waiting for review is a resting state: it can take an admin days. */
