@@ -157,7 +157,9 @@ create table posts (
   updated_at timestamptz not null default now()
 );
 
-create index posts_embedding_idx on posts using ivfflat (embedding vector_cosine_ops) with (lists = 100);
+-- HNSW (graph) index: maintained as rows arrive, so unlike ivfflat it doesn't
+-- need rebuilding after data is loaded. See migration 20261211010000.
+create index posts_embedding_idx on posts using hnsw (embedding vector_cosine_ops) with (m = 16, ef_construction = 64);
 create index posts_tags_idx on posts using gin (tags);
 create index posts_sector_idx on posts using gin (sector);
 create index posts_target_group_idx on posts using gin (target_group);
@@ -466,6 +468,11 @@ create or replace function search_posts_lexical(
 )
 returns table (id uuid, title text, similarity float)
 language sql stable as $$
+  with q as (
+    -- plainto_tsquery stems and drops stop words ('cybercrime' & 'train' & …);
+    -- swapping & for | turns "all of these words" into "any of these words".
+    select replace(plainto_tsquery('english', query_text)::text, '&', '|')::tsquery as tsq
+  )
   select
     p.id,
     p.title,
@@ -474,16 +481,16 @@ language sql stable as $$
         coalesce(p.title, '') || ' ' || coalesce(p.problem, '') || ' ' ||
         coalesce(p.context, '') || ' ' || coalesce(p.approach, '') || ' ' ||
         coalesce(p.key_takeaway, '')),
-      websearch_to_tsquery('english', query_text)
+      q.tsq
     )::float as similarity
-  from posts p
+  from posts p, q
   where p.status = 'approved'
     and (filter_sector is null or filter_sector = any(p.sector))
     and to_tsvector('english',
           coalesce(p.title, '') || ' ' || coalesce(p.problem, '') || ' ' ||
           coalesce(p.context, '') || ' ' || coalesce(p.approach, '') || ' ' ||
           coalesce(p.key_takeaway, ''))
-        @@ websearch_to_tsquery('english', query_text)
+        @@ q.tsq
   order by similarity desc
   limit match_count;
 $$;

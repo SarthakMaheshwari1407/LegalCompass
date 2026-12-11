@@ -243,6 +243,7 @@ async def find_similar_cases(
 ) -> dict:
     requester = await load_requester(requester_id)
     rows, retrieval_mode = await _retrieve_candidates(query, match_count, filter_sector)
+    logger.info("similar-cases retrieval_mode=%s candidates=%d", retrieval_mode, len(rows))
 
     candidate_ids = [row["id"] for row in rows if row["id"] != exclude_post_id]
     target_pool_size = min(match_count * 3, 24)

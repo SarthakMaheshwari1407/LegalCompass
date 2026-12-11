@@ -182,3 +182,56 @@ anonymity only in the UI (the JSON APIs would still leak it).
    A fixed window can allow a burst of 2× the limit across a window boundary
    (end of one minute + start of the next); a token bucket refills
    continuously and smooths bursts, but needs more state per user.
+
+## 2026-12-11 — Step 4b: Make vector search actually work
+
+**What changed:** Embeddings now use Gemini (`gemini-embedding-001`, asked
+for 1536 dimensions so they fit the existing `vector(1536)` column — no
+column change needed). The model and size are defined once in
+`agent-service/app/config.py`; the live service, `backfill_embeddings.py` and
+`seed.py` all go through `app.services.embeddings`. Posts are embedded as
+`RETRIEVAL_DOCUMENT`, search queries as `RETRIEVAL_QUERY`. The ivfflat index
+was replaced with HNSW. The lexical fallback now ORs query terms instead of
+requiring all of them. `retrieval_mode` is logged on every search. The OpenAI
+dependency was removed. First pytest tests (fake embeddings + fake database).
+
+**Concepts used:** embeddings and cosine similarity, approximate nearest
+neighbour (ANN) indexes, ivfflat vs HNSW, Matryoshka embeddings (shortening a
+vector while keeping it useful), asymmetric retrieval (query vs document task
+types), full-text search (`tsvector`, `tsquery`, `ts_rank`), dependency
+injection with fakes in tests.
+
+**Why this design:** Vector search silently never ran (no OpenAI key), so
+Similar Cases was only ever keyword matching. Gemini was already our LLM
+provider, so one key covers both. Keeping model + dimension in one place
+matters because mixing models doesn't error — it just returns wrong
+neighbours.
+
+*Why ivfflat on an empty table is bad:* ivfflat splits vectors into `lists`
+clusters using the rows present when the index is built (k-means). Built on
+an empty table, the cluster centres don't reflect the real data, so queries
+probe the wrong clusters and miss true neighbours (low recall) until the
+index is rebuilt. *When to use which:* HNSW (a layered "small-world" graph)
+gives better recall/latency, handles inserts incrementally and needs no
+training step, at the cost of more memory and slower builds. ivfflat builds
+faster and uses less memory, and is fine for large, mostly static data where
+you build the index after loading and tune `lists`/`probes`.
+
+**Alternatives considered:** Keeping OpenAI embeddings (second paid
+provider and key); `gemini-embedding-2` (newer, multimodal — we only embed
+text, and the GA text model is the safer default); widening the column to
+3072 dimensions (bigger index, little gain at this size).
+
+**Likely interview questions:**
+1. *What is HNSW and why is it fast?*
+   A multi-layer graph: upper layers have few long-range links for big jumps,
+   lower layers have many short links for precise search. A query greedily
+   walks from the top layer down, visiting a tiny fraction of the vectors.
+2. *Why embed queries and documents with different task types?*
+   Queries are short questions, documents are longer answers. Asymmetric
+   embeddings are trained so a question lands near the text that answers it,
+   not near other questions.
+3. *How do you test retrieval code without calling the API?*
+   Replace the embedding function and the database client with fakes
+   (monkeypatch), then assert which path ran: vector when a vector exists,
+   lexical when the embedding call fails or no post has a vector.

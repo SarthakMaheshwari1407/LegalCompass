@@ -1,8 +1,8 @@
 """Embedding helpers for posts and queries.
 
-The text an insight is embedded from must be built the same way here and in
-supabase/seed.py, or a seeded post and a freshly submitted one end up in
-different regions of the vector space for no reason the data justifies.
+Every post vector — live, backfilled or seeded — is built by
+build_embedding_source + embed_text from this package, so seeded and freshly
+submitted posts land in the same vector space.
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ from app.config import settings
 def build_embedding_source(post: dict) -> str:
     """The canonical text an insight is embedded from.
 
-    Mirrors supabase/seed.py: title, problem, key takeaway. Keep the two in
-    step — see the note at the top of that file.
+    Title, problem and key takeaway: what a post is about, without the long
+    narrative fields that would dilute the vector.
     """
     return f"{post.get('title', '')}. {post.get('problem', '')} {post.get('key_takeaway', '')}".strip()
 
@@ -27,7 +27,7 @@ async def embed_query(query: str) -> list[float] | None:
     """Embed a search query, or None when no provider is configured."""
     if not settings.embeddings_enabled:
         return None
-    return await embed_text(query)
+    return await embed_text(query, "query")
 
 
 async def embed_post(post_id: str) -> bool:
@@ -56,10 +56,45 @@ async def embed_post(post_id: str) -> bool:
     if not post:
         return False
 
-    vector = await embed_text(build_embedding_source(post))
+    vector = await embed_text(build_embedding_source(post), "document")
 
     def _update():
         return client.table("posts").update({"embedding": vector}).eq("id", post_id).execute()
 
     await run_in_threadpool(_update)
     return True
+
+
+async def backfill_missing_embeddings(log=print) -> tuple[int, int]:
+    """Embed every approved post that has no vector yet.
+
+    Used by scripts/backfill_embeddings.py and supabase/seed.py, so all three
+    entry points (live, backfill, seed) share one model and one text recipe.
+    Returns (embedded, failed).
+    """
+    client = get_supabase_admin_client()
+    result = (
+        client.table("posts")
+        .select("id, title, problem, key_takeaway")
+        .eq("status", "approved")
+        .is_("embedding", "null")
+        .execute()
+    )
+    posts = result.data or []
+    if not posts:
+        log("Every approved post already has an embedding. Nothing to do.")
+        return 0, 0
+
+    log(f"Embedding {len(posts)} post(s) with {settings.embedding_model} ({settings.embedding_dimensions} dims)…")
+    failures = 0
+    for post in posts:
+        try:
+            vector = await embed_text(build_embedding_source(post), "document")
+            # Writing embedding on an approved post does not unpublish it: the
+            # moderation trigger exempts the service role.
+            client.table("posts").update({"embedding": vector}).eq("id", post["id"]).execute()
+            log(f"  ok   {post['title'][:70]}")
+        except Exception as exc:  # noqa: BLE001 — report and continue with the rest
+            failures += 1
+            log(f"  FAIL {post['title'][:70]} — {exc}")
+    return len(posts) - failures, failures

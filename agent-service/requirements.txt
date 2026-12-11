@@ -11,6 +11,3 @@ python-docx>=1.1
 pypdf>=5.0
 python-pptx>=1.0
 
-# Optional: embeddings provider for vector Similar Cases. Without a key the
-# feature falls back to Postgres full-text search and still works.
-openai>=1.50
