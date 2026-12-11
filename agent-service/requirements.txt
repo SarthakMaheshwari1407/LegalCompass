@@ -21,3 +21,8 @@ psycopg[binary,pool]>=3.2
 # directly. The alternative, pgcrypto in the database, would put the key in
 # SQL sessions and logs.
 cryptography>=42
+
+# Worker metrics: the /metrics endpoint Prometheus scrapes (app/observability.py).
+# The alternative, OpenTelemetry, needs a collector in between; Prometheus's
+# own client is one small dependency with no services.
+prometheus-client>=0.20
