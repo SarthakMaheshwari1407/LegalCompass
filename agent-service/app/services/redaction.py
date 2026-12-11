@@ -15,7 +15,6 @@ Two deliberate conservatisms:
 
 from __future__ import annotations
 
-import asyncio
 from collections import defaultdict
 
 from app.clients.ai_client import generate_structured
@@ -105,7 +104,8 @@ def chunk_text(text: str, chunk_chars: int) -> list[str]:
     return [c for c in chunks if c]
 
 
-async def _redact_chunk(chunk: str, index: int, total: int) -> RedactionChunkResult:
+async def redact_chunk(chunk: str, index: int, total: int) -> RedactionChunkResult:
+    """One LLM call: redact chunk `index` (1-based) of `total`."""
     return await generate_structured(
         system_prompt=SYSTEM_PROMPT,
         user_prompt=(
@@ -120,18 +120,13 @@ async def _redact_chunk(chunk: str, index: int, total: int) -> RedactionChunkRes
 RISK_ORDER = {"none": 0, "low": 1, "medium": 2, "high": 3}
 
 
-async def redact_document(text: str) -> dict:
-    """Redact a whole document and decide whether it can clear automatically."""
-    chunks = chunk_text(text, settings.redaction_chunk_chars)
+def summarise(results: list[RedactionChunkResult]) -> dict:
+    """Combine per-chunk results (in chunk order) into one verdict.
 
-    # Chunks are independent, so they run concurrently. A 5-chunk transcript
-    # takes about as long as a 1-chunk one.
-    results: list[RedactionChunkResult] = list(
-        await asyncio.gather(
-            *(_redact_chunk(chunk, i + 1, len(chunks)) for i, chunk in enumerate(chunks))
-        )
-    )
-
+    Pure: no I/O, so the decision rules are easy to test. The pipeline's redact
+    stage (app/worker/pipeline.py) produces `results`, one per chunk.
+    """
+    chunk_count = len(results)
     redacted_text = "\n\n".join(r.redacted_text.strip() for r in results)
 
     totals: dict[str, int] = defaultdict(int)
@@ -155,10 +150,10 @@ async def redact_document(text: str) -> dict:
     status_value = "cleared"
     reason: str | None = None
 
-    if len(chunks) > settings.redaction_max_auto_chunks:
+    if chunk_count > settings.redaction_max_auto_chunks:
         status_value = "needs_manual_review"
         reason = (
-            f"Document was split into {len(chunks)} chunks "
+            f"Document was split into {chunk_count} chunks "
             f"(auto-clear limit is {settings.redaction_max_auto_chunks}). "
             "Longer documents get a human check before anything is built from them."
         )
@@ -172,7 +167,7 @@ async def redact_document(text: str) -> dict:
         "redacted_text": redacted_text,
         "findings": findings,
         "residual_risk": worst_risk,
-        "chunk_count": len(chunks),
+        "chunk_count": chunk_count,
         "redaction_status": status_value,
         "reason": reason,
     }

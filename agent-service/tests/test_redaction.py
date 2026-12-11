@@ -1,21 +1,20 @@
 """Redaction: how documents are chunked, and how chunk verdicts combine.
 
-The model is FakeLLM, scripted per chunk, so these tests pin down the
-service's own decisions: a document only clears automatically when it is
-short enough AND every chunk is at most "low" risk.
+These pin down the service's own decisions: a document only clears
+automatically when it is short enough AND every chunk is at most "low" risk.
+The LLM side (concurrency, checkpoints, retries) is covered by
+tests/test_pipeline.py.
 """
 
 from __future__ import annotations
 
 import dataclasses
-import re
 
 import pytest
 
-from app.clients.fake_llm import FakeLLMError
 from app.schemas.response_schemas import RedactionChunkResult
 from app.services import redaction
-from app.services.redaction import chunk_text, redact_document
+from app.services.redaction import chunk_text, summarise
 
 # ---------------------------------------------------------------------------
 # chunk_text
@@ -67,47 +66,27 @@ def test_blank_paragraphs_never_become_empty_chunks():
 
 
 # ---------------------------------------------------------------------------
-# redact_document — risk aggregation
+# summarise — how chunk verdicts combine (pure: no LLM involved)
 # ---------------------------------------------------------------------------
-
-CHUNK_RE = re.compile(r"Chunk (\d+) of (\d+)")
 
 
 @pytest.fixture
-def small_chunks(monkeypatch):
-    """Chunk every ~50 characters and auto-clear at most `max_chunks` chunks."""
-
-    def apply(max_chunks: int = 3) -> None:
-        patched = dataclasses.replace(
-            redaction.settings, redaction_chunk_chars=50, redaction_max_auto_chunks=max_chunks
-        )
+def max_auto_chunks(monkeypatch):
+    def apply(limit: int) -> None:
+        patched = dataclasses.replace(redaction.settings, redaction_max_auto_chunks=limit)
         monkeypatch.setattr(redaction, "settings", patched)
 
     return apply
 
 
-def document(chunk_count: int) -> str:
-    """`chunk_count` paragraphs that each fill one 50-character chunk."""
-    return "\n\n".join(f"Paragraph {i} " + "z" * 30 for i in range(1, chunk_count + 1))
+def chunk(text: str = "redacted", risk: str = "none", note: str | None = None, findings=()):
+    return RedactionChunkResult(
+        redacted_text=text, residual_risk=risk, residual_note=note, findings=list(findings)
+    )
 
 
-def script_chunks(fake_llm, per_chunk: dict[int, dict]) -> None:
-    """Answer chunk N with per_chunk[N] (default: clean, risk none)."""
-
-    def respond(prompt: str) -> dict:
-        index = int(CHUNK_RE.search(prompt).group(1))
-        answer = {"redacted_text": f"redacted {index}", "residual_risk": "none"}
-        answer.update(per_chunk.get(index, {}))
-        return answer
-
-    fake_llm.respond_with(RedactionChunkResult, respond)
-
-
-async def test_every_chunk_low_risk_clears(fake_llm, small_chunks):
-    small_chunks()
-    script_chunks(fake_llm, {1: {"residual_risk": "low"}, 2: {"residual_risk": "none"}})
-
-    result = await redact_document(document(2))
+def test_every_chunk_low_risk_clears():
+    result = summarise([chunk(risk="low"), chunk(risk="none")])
 
     assert result["chunk_count"] == 2
     assert result["redaction_status"] == "cleared"
@@ -116,79 +95,50 @@ async def test_every_chunk_low_risk_clears(fake_llm, small_chunks):
 
 
 @pytest.mark.parametrize("risky", ["medium", "high"])
-async def test_one_risky_chunk_sends_the_document_to_review(fake_llm, small_chunks, risky):
-    small_chunks()
-    script_chunks(
-        fake_llm,
-        {2: {"residual_risk": risky, "residual_note": "A unique job title remains."}},
+def test_one_risky_chunk_sends_the_document_to_review(risky):
+    result = summarise(
+        [chunk(), chunk(risk=risky, note="A unique job title remains."), chunk()]
     )
-
-    result = await redact_document(document(3))
 
     assert result["redaction_status"] == "needs_manual_review"
     assert result["residual_risk"] == risky
     assert "A unique job title remains." in result["reason"]
 
 
-async def test_worst_risk_wins_regardless_of_order(fake_llm, small_chunks):
-    small_chunks()
-    script_chunks(
-        fake_llm,
-        {1: {"residual_risk": "high"}, 2: {"residual_risk": "low"}, 3: {"residual_risk": "medium"}},
-    )
-
-    result = await redact_document(document(3))
+def test_worst_risk_wins_regardless_of_order():
+    result = summarise([chunk(risk="high"), chunk(risk="low"), chunk(risk="medium")])
 
     assert result["residual_risk"] == "high"
 
 
-async def test_too_many_chunks_needs_review_even_when_clean(fake_llm, small_chunks):
-    small_chunks(max_chunks=2)
-    script_chunks(fake_llm, {})
+def test_too_many_chunks_needs_review_even_when_clean(max_auto_chunks):
+    max_auto_chunks(2)
 
-    result = await redact_document(document(3))
+    result = summarise([chunk(), chunk(), chunk()])
 
-    assert result["chunk_count"] == 3
     assert result["residual_risk"] == "none"
     assert result["redaction_status"] == "needs_manual_review"
     assert "3 chunks" in result["reason"]
 
 
-async def test_findings_are_summed_across_chunks(fake_llm, small_chunks):
-    small_chunks()
-    script_chunks(
-        fake_llm,
-        {
-            1: {"findings": [{"category": "PERSON", "count": 2, "note": "names"}]},
-            2: {
-                "findings": [
+def test_findings_are_summed_across_chunks():
+    result = summarise(
+        [
+            chunk(findings=[{"category": "PERSON", "count": 2, "note": "names"}]),
+            chunk(
+                findings=[
                     {"category": "PERSON", "count": 3, "note": "later note is ignored"},
                     {"category": "PHONE", "count": 1},
                 ]
-            },
-        },
+            ),
+        ]
     )
-
-    result = await redact_document(document(2))
 
     summary = [(f.category, f.count, f.note) for f in result["findings"]]
     assert summary == [("PERSON", 5, "names"), ("PHONE", 1, None)]
 
 
-async def test_redacted_text_keeps_chunk_order(fake_llm, small_chunks):
-    small_chunks()
-    script_chunks(fake_llm, {})
+def test_redacted_text_keeps_chunk_order():
+    result = summarise([chunk("one"), chunk("two"), chunk("three")])
 
-    result = await redact_document(document(3))
-
-    assert result["redacted_text"] == "redacted 1\n\nredacted 2\n\nredacted 3"
-    assert len(fake_llm.calls) == 3
-
-
-async def test_a_provider_error_is_not_swallowed(fake_llm, small_chunks):
-    small_chunks()
-    script_chunks(fake_llm, {})
-    fake_llm.fail_next("429")
-
-    with pytest.raises(FakeLLMError):
-        await redact_document(document(2))
+    assert result["redacted_text"] == "one\n\ntwo\n\nthree"

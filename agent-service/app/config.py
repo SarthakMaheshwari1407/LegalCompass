@@ -59,6 +59,10 @@ class Settings:
     # cleared: more chunks means more chances the model missed an identifier.
     redaction_chunk_chars: int = _int_env("REDACTION_CHUNK_CHARS", 12_000)
     redaction_max_auto_chunks: int = _int_env("REDACTION_MAX_AUTO_CHUNKS", 3)
+    # At most this many chunks of ONE document are sent to the LLM at once, so
+    # a 40-chunk transcript can't fire 40 simultaneous calls and trip the
+    # provider's rate limit for everyone.
+    redaction_concurrency: int = _int_env("REDACTION_CONCURRENCY", 3)
     max_upload_chars: int = _int_env("MAX_UPLOAD_CHARS", 400_000)
 
     request_timeout_seconds: float = float(os.getenv("AGENT_TIMEOUT_SECONDS", "120"))
