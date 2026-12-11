@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { agentErrorResponse, streamAgent } from "@/lib/agent/agentClient";
 import { parseJson } from "@/lib/api/parse";
-import { getViewer } from "@/lib/auth/session";
+import { guardAgentRequest } from "@/lib/api/agentGuard";
 
 const schema = z.object({
   post_id: z.string().uuid("post_id must be a valid id."),
@@ -18,13 +18,14 @@ export async function POST(request: Request) {
   const parsed = await parseJson(request, schema);
   if (!parsed.ok) return parsed.response;
 
-  const viewer = await getViewer();
+  const guard = await guardAgentRequest();
+  if (!guard.ok) return guard.response;
 
   try {
     const stream = await streamAgent("/rag-query", {
       post_id: parsed.data.post_id,
       question: parsed.data.question,
-      requester_id: viewer?.userId ?? null,
+      requester_id: guard.viewer.userId,
     });
 
     return new Response(stream, {

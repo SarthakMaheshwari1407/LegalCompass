@@ -27,8 +27,7 @@ export async function GET(request: Request) {
   let query = supabase
     .from("posts")
     .select(
-      "id,title,problem,key_takeaway,tldr,sector,target_group,geography,tags,created_at," +
-        "organization:organizations(id,org_name,verified)",
+      "id,title,problem,key_takeaway,tldr,sector,target_group,geography,tags,created_at,is_anonymous,organization:organizations(id,org_name,verified)",
     )
     .order("created_at", { ascending: false })
     .limit(limit);
@@ -71,5 +70,10 @@ export async function GET(request: Request) {
       });
   }
 
-  return NextResponse.json({ results: data ?? [], count: data?.length ?? 0 });
+  // Never reveal who published an anonymous post (admins excepted).
+  const results = (data ?? []).map((row) =>
+    row.is_anonymous && !viewer?.isAdmin ? { ...row, organization: null } : row,
+  );
+
+  return NextResponse.json({ results, count: results.length });
 }

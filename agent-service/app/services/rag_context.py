@@ -114,7 +114,9 @@ async def build_post_context(post: dict) -> tuple[str, int, int]:
 
     sections: list[str] = ["## The insight"]
 
-    if organisation:
+    # An anonymously published insight must never reveal its organisation —
+    # not even indirectly through the assistant's answer.
+    if organisation and not post.get("is_anonymous"):
         sections.append(
             "\n".join(
                 filter(

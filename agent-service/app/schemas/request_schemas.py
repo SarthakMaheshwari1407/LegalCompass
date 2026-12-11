@@ -32,6 +32,9 @@ class IngestRedactRequest(BaseModel):
     """
 
     submission_id: str = Field(min_length=36, max_length=36)
+    # The signed-in user the web app is acting for. The service checks they
+    # own the submission (or are an admin) instead of trusting the caller.
+    requester_id: str = Field(min_length=36, max_length=36)
 
 
 class SimilarCasesRequest(BaseModel):
@@ -41,6 +44,8 @@ class SimilarCasesRequest(BaseModel):
     match_count: int = Field(default=5, ge=1, le=10)
     filter_sector: str | None = Field(default=None, max_length=120)
     exclude_post_id: str | None = None
+    # Only posts this requester may see are returned (same rules as RLS).
+    requester_id: str | None = None
 
 
 class ApplicabilityRequest(BaseModel):

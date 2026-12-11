@@ -126,3 +126,59 @@ templated text as AI output — misleading in a legal-aid product).
    You update the screen before the server confirms, so it feels instant;
    if the request fails you roll back to the previous value and show an
    error, otherwise the screen lies about what was saved.
+
+## 2026-12-11 — Step 4: Fix authorization bugs
+
+**What changed:**
+- `agent-service/app/services/access.py`: `load_owned_submission` now takes
+  `requester_id` and only returns the submission to its owner or an admin
+  (others get the same 404 as a missing id). Access rules are now a pure
+  function, `can_see_post(post, requester)`, used by single-post loading and
+  by similar-cases, which previously returned registered/verified-only posts
+  to anyone. Anonymous posts never reveal their organization (similar-cases,
+  the RAG context, `GET /api/posts/[id]`, `/api/search`).
+- Migration `20261211000000_authz_hardening.sql`: `reviewed_by`/`reviewed_at`
+  on raw submissions; INSERT guard triggers (an org can't insert itself as
+  verified, or insert a pre-"cleared" submission, or point `storage_path`
+  outside its own folder); only verified orgs may insert raw submissions;
+  post revisions only on your own post; changing `is_anonymous` returns an
+  approved post to moderation; and a rate-limit table + `check_rate_limit`.
+- Every `/api/agent/*` route requires sign-in and passes the rate limit
+  (default 20 requests/minute/user, `AGENT_RATE_LIMIT_PER_MINUTE`), returning
+  429 with `Retry-After`.
+- Admin "clear" records who and when, and only applies to submissions in
+  `needs_manual_review`.
+
+**Concepts used:** defense in depth, row-level vs column-level authorization,
+BEFORE INSERT triggers, `SECURITY DEFINER` functions, fixed-window rate
+limiting, atomic upsert (`INSERT … ON CONFLICT DO UPDATE`), fail-closed,
+IDOR (insecure direct object reference).
+
+**Why this design:** agent-service uses the service-role key, so RLS can't
+protect it — it must re-check ownership and visibility itself instead of
+trusting the web app (otherwise anyone who gets the internal key can act on
+any submission). The rate limit lives in Postgres because an in-memory
+counter would be per server instance: with 3 instances a user would get 3×
+the limit. The counter is updated with one atomic statement, so two
+simultaneous requests can't both read 19 and both write 20. If the check
+itself fails, the route refuses (fail closed) — better a brief outage than
+unmetered LLM spend.
+
+**Alternatives considered:** Redis token bucket (more precise and cheaper per
+request; planned for Step 16 together with per-org budgets); rate limiting
+in agent-service (but the web app is where we know the real user); checking
+anonymity only in the UI (the JSON APIs would still leak it).
+
+**Likely interview questions:**
+1. *What is an IDOR and where did this project have one?*
+   Insecure Direct Object Reference: the server acts on an id from the
+   request without checking the caller owns it. `load_owned_submission`
+   loaded any submission id it was given; now it checks owner-or-admin.
+2. *Why does a fixed-window rate limiter need an atomic increment?*
+   Read-then-write lets two concurrent requests both see the old count and
+   both pass. `INSERT … ON CONFLICT DO UPDATE SET n = n + 1 RETURNING n`
+   locks the row, so each request gets a distinct count.
+3. *Fixed window vs token bucket?*
+   A fixed window can allow a burst of 2× the limit across a window boundary
+   (end of one minute + start of the next); a token bucket refills
+   continuously and smooths bursts, but needs more state per user.

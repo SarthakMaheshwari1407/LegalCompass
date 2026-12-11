@@ -43,7 +43,7 @@ async def _mark_failed(submission_id: str, message: str) -> None:
 
 @router.post("/ingest/redact", response_model=RedactionResponse)
 async def redact_submission(payload: IngestRedactRequest) -> RedactionResponse:
-    submission = await load_owned_submission(payload.submission_id)
+    submission = await load_owned_submission(payload.submission_id, payload.requester_id)
 
     # Re-running a cleared submission would burn tokens and could overwrite a
     # redaction an admin has already reviewed.

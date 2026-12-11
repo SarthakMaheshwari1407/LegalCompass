@@ -15,17 +15,24 @@ export async function GET(_request: Request, { params }: RouteContext) {
   const { data, error } = await supabase
     .from("posts")
     .select(
-      "id,title,problem,context,approach,evidence_outcome,what_worked,what_failed," +
-        "why_worked_or_failed,conditions,cautions,would_do_differently,key_takeaway," +
-        "sector,target_group,geography,tags,tldr,status,visibility,created_at," +
-        "organization:organizations(id,org_name,verified)",
+      "id,title,problem,context,approach,evidence_outcome,what_worked,what_failed,why_worked_or_failed,conditions,cautions,would_do_differently,key_takeaway,sector,target_group,geography,tags,tldr,status,visibility,is_anonymous,created_at,org_id,organization:organizations(id,org_name,verified)",
     )
     .eq("id", id)
     .maybeSingle();
 
   if (error) return databaseError("posts/[id] GET", error);
   if (!data) return NextResponse.json(NOT_AVAILABLE, { status: 404 });
-  return NextResponse.json(data);
+
+  // Only the owning organization and admins learn who published an
+  // anonymous post.
+  const { org_id: orgId, ...post } = data;
+  if (post.is_anonymous) {
+    const viewer = await getViewer();
+    if (viewer?.userId !== orgId && !viewer?.isAdmin) {
+      return NextResponse.json({ ...post, organization: null });
+    }
+  }
+  return NextResponse.json(post);
 }
 
 /**
