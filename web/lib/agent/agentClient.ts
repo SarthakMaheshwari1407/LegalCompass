@@ -17,6 +17,8 @@ export class AgentRequestError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** agent-service's Retry-After on 429 (rate limit) and 503 (AI unavailable) */
+    readonly retryAfter: string | null = null,
   ) {
     super(message);
   }
@@ -57,10 +59,12 @@ export function agentErrorResponse(context: string, error: unknown) {
       { status: 503 },
     );
   }
-  if (error instanceof AgentRequestError && error.status < 500) {
-    // 4xx from the agent (e.g. 404 hidden post, 422 bad input) is meaningful
-    // to the caller, so pass it through.
-    return NextResponse.json({ error: error.message }, { status: error.status });
+  if (error instanceof AgentRequestError && (error.status < 500 || error.status === 503)) {
+    // 4xx from the agent is meaningful to the caller: 404 hidden post, 422 bad
+    // input, 402 monthly AI budget used, 429 rate limited. So is 503 "AI
+    // temporarily unavailable". Pass them through, with Retry-After if given.
+    const headers: Record<string, string> = error.retryAfter ? { "Retry-After": error.retryAfter } : {};
+    return NextResponse.json({ error: error.message }, { status: error.status, headers });
   }
   return NextResponse.json(
     { error: "The AI service could not complete this request." },
@@ -102,6 +106,7 @@ export async function callAgent<T>(
     throw new AgentRequestError(
       await readError(response, `Agent service returned ${response.status}.`),
       response.status,
+      response.headers.get("Retry-After"),
     );
   }
 
@@ -125,6 +130,7 @@ export async function streamAgent(
     throw new AgentRequestError(
       await readError(response, `Agent service returned ${response.status}.`),
       response.status,
+      response.headers.get("Retry-After"),
     );
   }
 

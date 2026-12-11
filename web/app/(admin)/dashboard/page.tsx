@@ -21,6 +21,15 @@ export default async function AdminDashboardPage() {
     supabase.from("reports").select("*", exact).eq("status", "open"),
     supabase.from("organizations").select("*", exact).eq("verified", true),
   ]);
+  // AI spend this month, highest first (RLS: admins see every org).
+  const { data: spendRows, error: spendError } = await supabase
+    .from("org_ai_spend")
+    .select("org_id, org_name, budget_usd, spent_usd, tokens, calls")
+    .order("spent_usd", { ascending: false })
+    .limit(10);
+  if (spendError) console.error("AdminDashboardPage spend:", spendError);
+  const spend = (spendRows ?? []).filter((row) => Number(row.calls) > 0);
+  const overBudget = spend.filter((row) => Number(row.spent_usd) >= Number(row.budget_usd)).length;
   for (const result of results) {
     if (result.error) console.error("AdminDashboardPage count:", result.error);
   }
@@ -84,6 +93,47 @@ export default async function AdminDashboardPage() {
           icon={Users}
         />
       </div>
+
+      <section className="admin-spend">
+        <h2>
+          AI spend this month{" "}
+          {overBudget ? <span className="status-label status-failed">{overBudget} over budget</span> : null}
+        </h2>
+        <p>
+          Estimated from token counts and the configured per-token prices. An organization at
+          its budget gets a clear &ldquo;budget used&rdquo; error from every AI feature until next
+          month or until its budget is raised.
+        </p>
+        {spend.length ? (
+          <table className="admin-spend-table">
+            <thead>
+              <tr>
+                <th>Organization</th>
+                <th>Spent</th>
+                <th>Budget</th>
+                <th>Calls</th>
+                <th>Tokens</th>
+              </tr>
+            </thead>
+            <tbody>
+              {spend.map((row) => {
+                const over = Number(row.spent_usd) >= Number(row.budget_usd);
+                return (
+                  <tr key={row.org_id} className={over ? "admin-spend-over" : undefined}>
+                    <td>{row.org_name}</td>
+                    <td>${Number(row.spent_usd).toFixed(2)}</td>
+                    <td>${Number(row.budget_usd).toFixed(2)}</td>
+                    <td>{row.calls}</td>
+                    <td>{Number(row.tokens).toLocaleString("en-IN")}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <p className="admin-spend-empty">No AI usage recorded this month.</p>
+        )}
+      </section>
 
       <section className="admin-note">
         <h2>Where the next OTR session should look</h2>
