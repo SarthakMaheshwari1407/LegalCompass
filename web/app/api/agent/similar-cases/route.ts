@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { agentErrorResponse, callAgent } from "@/lib/agent/agentClient";
+import { guardAgentRequest } from "@/lib/api/agentGuard";
 import { parseJson } from "@/lib/api/parse";
 
 const schema = z.object({
@@ -16,9 +17,12 @@ export async function POST(request: Request) {
   const parsed = await parseJson(request, schema);
   if (!parsed.ok) return parsed.response;
 
+  const guard = await guardAgentRequest();
+  if (!guard.ok) return guard.response;
+
   try {
     const result = await callAgent<Record<string, unknown>>("/similar-cases", {
-      body: parsed.data,
+      body: { ...parsed.data, requester_id: guard.viewer.userId },
     });
     return NextResponse.json(result);
   } catch (error) {

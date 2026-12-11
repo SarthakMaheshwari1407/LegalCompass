@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { agentErrorResponse, callAgent } from "@/lib/agent/agentClient";
-import { databaseError, forbidden, getViewer, unauthorized } from "@/lib/auth/session";
+import { guardAgentRequest } from "@/lib/api/agentGuard";
+import { databaseError, forbidden } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 const SOURCE_HINTS = ["session_notes", "transcript", "slide_deck", "other"] as const;
@@ -54,8 +55,9 @@ async function readInput(request: Request): Promise<{ raw_text?: unknown; source
 
 /** Turn raw notes into a draft OTR insight (a metered LLM call). */
 export async function POST(request: Request) {
-  const viewer = await getViewer();
-  if (!viewer) return unauthorized();
+  const guard = await guardAgentRequest();
+  if (!guard.ok) return guard.response;
+  const { viewer } = guard;
 
   // Only accounts that can actually submit an insight may spend LLM budget.
   const supabase = await createClient();

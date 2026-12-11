@@ -6,7 +6,8 @@ import {
   AgentUnavailableError,
   callAgent,
 } from "@/lib/agent/agentClient";
-import { forbidden, getViewer, unauthorized } from "@/lib/auth/session";
+import { guardAgentRequest } from "@/lib/api/agentGuard";
+import { forbidden } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({
@@ -28,8 +29,9 @@ const ACCEPTED_EXTENSIONS = new Set([
 ]);
 
 export async function POST(request: Request) {
-  const viewer = await getViewer();
-  if (!viewer) return unauthorized();
+  const guard = await guardAgentRequest();
+  if (!guard.ok) return guard.response;
+  const { viewer } = guard;
 
   const supabase = await createClient();
   const { data: organization } = await supabase
@@ -154,7 +156,7 @@ export async function POST(request: Request) {
     // non-goal. Redaction of a long transcript takes tens of seconds, which
     // is why RawUploadForm shows a progress state rather than a spinner.
     const result = await callAgent<Record<string, unknown>>("/ingest/redact", {
-      body: { submission_id: submission.id },
+      body: { submission_id: submission.id, requester_id: viewer.userId },
     });
     return NextResponse.json({ submission_id: submission.id, ...result });
   } catch (error) {
