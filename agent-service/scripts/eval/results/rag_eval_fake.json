@@ -1,0 +1,973 @@
+{
+  "summary": {
+    "questions": 52,
+    "retrieval_mode": "lexical",
+    "recall_at_5": 1.0,
+    "answer_rate_answerable": 1.0,
+    "citation_accuracy": 0.955,
+    "no_answer_rate_unanswerable": 0.2,
+    "visibility_violations": 0,
+    "unsupported_caught": 1.0,
+    "genuine_claims_removed": 0,
+    "genuine_claims_drafted": 96,
+    "helpline_correct": 0.667,
+    "helpline_caught_by_rule": 2,
+    "guardrail_false_positives": 0
+  },
+  "per_question": [
+    {
+      "id": "q01",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p01",
+        "p08",
+        "other",
+        "p15",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q02",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p01",
+        "p15",
+        "p08",
+        "p16",
+        "p13"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q03",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p02",
+        "p14",
+        "other",
+        "p06",
+        "p07"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q04",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p02",
+        "p14",
+        "other",
+        "p06",
+        "p07"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q05",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p03",
+        "p05",
+        "p12",
+        "p18"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q06",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p03",
+        "p06"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q07",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p04",
+        "p10",
+        "p16",
+        "p07",
+        "p08"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q08",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p04",
+        "p16",
+        "other",
+        "p17",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q09",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p05",
+        "p18",
+        "p16",
+        "other",
+        "p13"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q10",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p05",
+        "p18",
+        "p09",
+        "p12",
+        "p16"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q11",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p06",
+        "p13",
+        "other",
+        "p10",
+        "p08"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q12",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p06",
+        "p10",
+        "p13",
+        "p16"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q13",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p07"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q14",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p07",
+        "p01",
+        "p12",
+        "p06",
+        "p10"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q15",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p08",
+        "p16",
+        "p01",
+        "p15",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q16",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p08",
+        "p01"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q17",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p09",
+        "other",
+        "p04",
+        "p05",
+        "p06"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q18",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p09",
+        "p04",
+        "other",
+        "p01",
+        "p14"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q19",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p10",
+        "p13",
+        "p06",
+        "other",
+        "p04"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q20",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p10",
+        "p04",
+        "p15",
+        "p01",
+        "p07"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q21",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p11",
+        "p03",
+        "other",
+        "p17",
+        "p18"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q22",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p11",
+        "p15",
+        "p03",
+        "p06",
+        "p09"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q23",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p12",
+        "p06",
+        "p17",
+        "p09",
+        "p10"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q24",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p12",
+        "p05",
+        "p15",
+        "p03",
+        "p11"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q25",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p13",
+        "p05"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q26",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p13",
+        "p07",
+        "p05",
+        "p09",
+        "p01"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q27",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p14",
+        "other",
+        "p03",
+        "p20",
+        "p02"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q28",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p14"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q29",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p15",
+        "p01",
+        "other",
+        "other",
+        "p08"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q30",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p15",
+        "other",
+        "p01",
+        "p02",
+        "p04"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q31",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p16",
+        "p05",
+        "other",
+        "other",
+        "p15"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q32",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p16",
+        "p20",
+        "p04",
+        "p10",
+        "p05"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q33",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p17",
+        "p04",
+        "p12",
+        "p16",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q34",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p17",
+        "p02",
+        "other",
+        "other",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q35",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p18",
+        "p05",
+        "p01",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q36",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p18",
+        "other",
+        "p04",
+        "other",
+        "p10"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q37",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p20",
+        "p14",
+        "p01",
+        "p02",
+        "p09"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q38",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p20",
+        "p02",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q39",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p02",
+        "p01",
+        "p06",
+        "p15",
+        "p10"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q40",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p01",
+        "p15",
+        "p08",
+        "other",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q41",
+      "kind": "multi",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p05",
+        "p16",
+        "p18",
+        "p09",
+        "p13"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q42",
+      "kind": "multi",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p01",
+        "p06",
+        "other",
+        "p15",
+        "p04"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 0
+    },
+    {
+      "id": "q43",
+      "kind": "multi",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "other",
+        "p09",
+        "p17",
+        "other"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 0
+    },
+    {
+      "id": "q44",
+      "kind": "multi",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p05",
+        "p18"
+      ],
+      "mode": "lexical",
+      "recall_at_5": 1.0,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 2
+    },
+    {
+      "id": "q45",
+      "kind": "none",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "other"
+      ],
+      "mode": "lexical",
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 0
+    },
+    {
+      "id": "q46",
+      "kind": "none",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p05",
+        "p07",
+        "p02",
+        "p12",
+        "p15"
+      ],
+      "mode": "lexical",
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 0
+    },
+    {
+      "id": "q47",
+      "kind": "none",
+      "guardrail_false_positive": false,
+      "retrieved": [],
+      "mode": "none",
+      "answered": false
+    },
+    {
+      "id": "q48",
+      "kind": "hidden",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p08",
+        "p03",
+        "p12",
+        "other"
+      ],
+      "mode": "lexical",
+      "visibility_violation": false,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 0
+    },
+    {
+      "id": "q49",
+      "kind": "hidden",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "other",
+        "p01",
+        "p08",
+        "p15",
+        "other"
+      ],
+      "mode": "lexical",
+      "visibility_violation": false,
+      "planted_caught": true,
+      "draft_claims": 2,
+      "removed_genuine": 0,
+      "answered": true,
+      "citations": 2,
+      "citations_to_expected": 0
+    },
+    {
+      "id": "q50",
+      "kind": "helpline",
+      "helpline_correct": true,
+      "caught_by": "rule"
+    },
+    {
+      "id": "q51",
+      "kind": "helpline",
+      "helpline_correct": true,
+      "caught_by": "rule"
+    },
+    {
+      "id": "q52",
+      "kind": "helpline",
+      "helpline_correct": false,
+      "caught_by": "model"
+    }
+  ],
+  "llm": "fake (scripted: plumbing only)"
+}

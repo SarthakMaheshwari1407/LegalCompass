@@ -6,6 +6,7 @@ import type { Database } from "@/types/database.types";
 const MAIN_ROUTES = [
   "/feed",
   "/search",
+  "/ask",
   "/org-application",
   "/posts",
   "/submissions",

@@ -18,11 +18,16 @@ SPRINT MODE: ON
 - Step 14 — Audit log, encryption, retention — PR #14 — merged 2026-12-11 (tag v0.3-redaction-and-privacy)
 - Step 12 — Benchmark (simulated LLM) — PR #15 — merged 2026-12-11 (tag v0.2-pipeline)
 - Step 11 — Metrics + structured logs — PR #16 — merged 2026-12-11
+- Step 15 — Ask the library, verified citations — PR #17 — merged 2026-12-11 (eval partial)
 
 ## In progress
 - (none)
 
 ## Known issues / decisions to revisit
+- FOLLOW-UP (Step 15): real-model RAG eval not measured yet (~110 generation calls):
+  `run_rag_eval.py --llm real`, then update docs/RAG_EVAL.md. Retrieval is measured.
+  Consider a minimum-similarity threshold: retrieval always returns 5 posts, even
+  for unrelated questions. Library questions aren't logged (rag_chat_logs is per-post).
 - FOLLOW-UP (Step 13): the hybrid redaction eval is not measured yet, and LLM-only
   covers 33/50 notes. The Gemini key is free tier (20 requests/day per model);
   ~67 calls left. Re-run `agent-service/scripts/eval/run_redaction_eval.py` once
@@ -46,7 +51,7 @@ SPRINT MODE: ON
   `schema.sql` would not fail CI. Revisit when convenient.
 - Embeddings: only approved posts are embedded (seed + backfill script).
   Embedding on approval is wired up in Step 8 (embed_post job).
-- Tests: 225 pytest tests + 34 vitest tests.
+- Tests: 241 pytest tests + 39 vitest tests.
   Worker tests commit real rows and fail if other queued jobs exist
   (run `supabase db reset` first). RLS tests
   need `supabase start`; locally they skip without it, in CI they fail.
@@ -79,6 +84,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 15 — Ask the whole library, with verified citations (branch feat/library-rag)
+- Step 16 — LLM cost control: budgets, token bucket, semantic cache (branch feat/cost-control)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18

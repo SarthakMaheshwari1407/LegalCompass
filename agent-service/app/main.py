@@ -7,6 +7,7 @@ from app.deps import PLACEHOLDER_KEYS, verify_internal_key  # noqa: F401 (re-exp
 from app.routers import (
     applicability,
     discussion_summary,
+    library_query,
     rag_query,
     similar_cases,
     structure,
@@ -33,6 +34,7 @@ app.include_router(similar_cases.router)
 app.include_router(applicability.router)
 app.include_router(discussion_summary.router)
 app.include_router(rag_query.router)
+app.include_router(library_query.router)
 app.include_router(translation.router)
 
 
@@ -70,6 +72,7 @@ async def health() -> dict:
             "similar_cases_mode": "vector" if settings.embeddings_enabled else "lexical",
             "applicability": settings.ai_enabled,
             "rag_chat": settings.ai_enabled,
+            "library_chat": settings.ai_enabled,
             "kannada_translation": settings.ai_enabled,
         },
     }

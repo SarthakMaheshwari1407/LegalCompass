@@ -358,6 +358,7 @@ trusts the unsigned `otr_session` cookie (see Known problems #1).
 | `/api/agent/chat` | POST | Admin "AI chat" | **none** | **Canned answers only** + Store posts; never calls an LLM |
 | `/api/agent/discussion-summary` | POST | Summarise discussion | **none** | agent `/discussion-summary`; hard-coded fallback |
 | `/api/agent/ingest` | POST | Upload raw material with a `client_request_id`; 202 new, 200 for a repeat (Steps 8–9) | signed-in verified org, rate-limited | Session storage + insert (trigger queues the job) |
+| `/api/agent/library-query` | POST | Ask the whole library; streams NDJSON events with verified claims (Step 15) | signed in, rate-limited; agent-service applies visibility per requester | agent `/library-query` |
 | `/api/submissions/[id]/status` | GET | Pipeline progress for the submission page's 2s poll (Step 9) | owning org or admin (RLS; others 404) | Session: `submission_progress`, `raw_submissions_review` |
 | `/api/agent/rag-query` | POST | Streamed Q&A on one post | **none** | agent `/rag-query`; templated fallback stream |
 | `/api/agent/similar-cases` | POST | Similar posts | **none** | agent `/similar-cases`; Store keyword fallback with made-up scores |

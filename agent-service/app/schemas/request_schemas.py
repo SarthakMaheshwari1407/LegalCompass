@@ -60,6 +60,18 @@ class RagQueryRequest(BaseModel):
     requester_id: str | None = None
 
 
+class LibraryQueryRequest(BaseModel):
+    """A question answered from every approved insight the requester may see.
+
+    requester_id decides which posts are searchable; the service applies the
+    same visibility rules as RLS (access.can_see_post) because it reads with
+    an RLS-bypassing key.
+    """
+
+    question: str = Field(min_length=5, max_length=2_000)
+    requester_id: str | None = Field(default=None, min_length=36, max_length=36)
+
+
 class TranslatePostRequest(BaseModel):
     """Translate one visibility-checked OTR insight into Kannada."""
 

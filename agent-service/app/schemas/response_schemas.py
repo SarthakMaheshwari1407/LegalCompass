@@ -203,3 +203,39 @@ class TranslatePostResponse(BaseModel):
     language_name: str = "Kannada"
     cached: bool
     translation: KannadaPostTranslation
+
+
+# ---------------------------------------------------------------------------
+# /library-query — "Ask the library"
+# ---------------------------------------------------------------------------
+
+
+class DraftClaim(BaseModel):
+    """Structured output: one statement and the sources it rests on."""
+
+    text: str = Field(description="One self-contained statement answering part of the question.")
+    citations: list[str] = Field(
+        default_factory=list,
+        description="Each as post_id:field, exactly as shown in the source labels.",
+    )
+
+
+class LibraryDraft(BaseModel):
+    """Structured output: the model's draft answer, before verification."""
+
+    personal_legal_problem: bool = Field(
+        default=False,
+        description="True if the person describes their OWN current legal problem.",
+    )
+    claims: list[DraftClaim] = Field(default_factory=list)
+
+
+class ClaimVerdict(BaseModel):
+    index: int = Field(description="The claim's number in the list you were given.")
+    supported: bool = Field(description="True only if the quoted source text states it.")
+
+
+class SupportCheck(BaseModel):
+    """Structured output: the verifier's verdict on each claim."""
+
+    verdicts: list[ClaimVerdict]
