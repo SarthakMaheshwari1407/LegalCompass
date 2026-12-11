@@ -22,6 +22,7 @@ from fastapi.concurrency import run_in_threadpool
 from app.clients.ai_client import generate_structured, generate_text
 from app.clients.supabase_client import get_supabase_admin_client
 from app.schemas.response_schemas import SimilarCase, SimilarCasesRanking
+from app.services.access import Requester, can_see_post, load_requester
 
 logger = logging.getLogger(__name__)
 
@@ -151,7 +152,8 @@ async def _retrieve_candidates(
     return rows, "recent"
 
 
-async def _hydrate(post_ids: list[str]) -> dict[str, dict]:
+async def _hydrate(post_ids: list[str], requester: Requester) -> dict[str, dict]:
+    """Load candidate posts, keeping only those this requester may see."""
     if not post_ids:
         return {}
 
@@ -161,8 +163,9 @@ async def _hydrate(post_ids: list[str]) -> dict[str, dict]:
         return (
             client.table("posts")
             .select(
-                "id, title, problem, context, approach, key_takeaway, conditions, "
-                "cautions, what_worked, what_failed, sector, target_group, geography, "
+                "id, org_id, status, visibility, is_anonymous, title, problem, context, "
+                "approach, key_takeaway, conditions, cautions, what_worked, what_failed, "
+                "sector, target_group, geography, "
                 "organizations!posts_org_id_fkey(org_name)"
             )
             .in_("id", post_ids)
@@ -171,7 +174,18 @@ async def _hydrate(post_ids: list[str]) -> dict[str, dict]:
         )
 
     result = await run_in_threadpool(_query)
-    return {row["id"]: row for row in (getattr(result, "data", None) or [])}
+    rows = getattr(result, "data", None) or []
+    return {row["id"]: row for row in rows if can_see_post(row, requester)}
+
+
+def _organization_name(post: dict) -> str | None:
+    """The submitting organisation, or None for anonymously published posts."""
+    if post.get("is_anonymous"):
+        return None
+    org = post.get("organizations") or {}
+    if isinstance(org, list):
+        org = org[0] if org else {}
+    return org.get("org_name")
 
 
 async def _recent_candidate_ids(excluded: set[str], limit: int) -> list[str]:
@@ -202,14 +216,10 @@ async def _recent_candidate_ids(excluded: set[str], limit: int) -> list[str]:
 
 
 def _candidate_digest(post: dict) -> str:
-    org = post.get("organizations") or {}
-    if isinstance(org, list):
-        org = org[0] if org else {}
-
     lines = [
         f"post_id: {post['id']}",
         f"title: {post.get('title')}",
-        f"organisation: {org.get('org_name', 'Unknown')}",
+        f"organisation: {_organization_name(post) or 'Anonymous verified organisation'}",
         f"sector: {', '.join(post.get('sector') or []) or 'unspecified'}",
         f"target_group: {', '.join(post.get('target_group') or []) or 'unspecified'}",
         f"geography: {post.get('geography') or 'unspecified'}",
@@ -229,7 +239,9 @@ async def find_similar_cases(
     filter_sector: str | None = None,
     exclude_post_id: str | None = None,
     with_briefing: bool = True,
+    requester_id: str | None = None,
 ) -> dict:
+    requester = await load_requester(requester_id)
     rows, retrieval_mode = await _retrieve_candidates(query, match_count, filter_sector)
 
     candidate_ids = [row["id"] for row in rows if row["id"] != exclude_post_id]
@@ -243,7 +255,7 @@ async def find_similar_cases(
         )
         if not rows or all(row["id"] == exclude_post_id for row in rows):
             retrieval_mode = "recent"
-    posts = await _hydrate(candidate_ids)
+    posts = await _hydrate(candidate_ids, requester)
     retrieval_scores = {row["id"]: float(row.get("similarity") or 0.0) for row in rows}
 
     ordered = [posts[pid] for pid in candidate_ids if pid in posts]
@@ -277,14 +289,11 @@ async def find_similar_cases(
         rank = by_id.get(post["id"])
         if rank is None:
             continue
-        org = post.get("organizations") or {}
-        if isinstance(org, list):
-            org = org[0] if org else {}
         scored.append(
             SimilarCase(
                 post_id=post["id"],
                 title=post["title"],
-                organization_name=org.get("org_name"),
+                organization_name=_organization_name(post),
                 # The model's contextual relevance is the ranking signal the reader
                 # sees; raw retrieval distance is kept only as a tiebreaker.
                 similarity=round(rank.relevance / 100, 3),
