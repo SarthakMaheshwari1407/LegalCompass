@@ -7,10 +7,11 @@ import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LegalCompassBrand } from "@/components/layout/BrandLogo";
+import { DEMO_ACCOUNTS, DEMO_MODE, DEMO_PASSWORD } from "@/lib/demo";
 
 export default function OrganizationLoginPage() {
-  const [email, setEmail] = useState("kslsa@seed.outlawedotr.local");
-  const [password, setPassword] = useState("ChangeMe123!seed");
+  const [email, setEmail] = useState<string>(DEMO_MODE ? DEMO_ACCOUNTS.organization : "");
+  const [password, setPassword] = useState(DEMO_MODE ? DEMO_PASSWORD : "");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -68,23 +69,25 @@ export default function OrganizationLoginPage() {
             <p>Use the verified organization account issued through the approval process.</p>
           </div>
 
-          <div className="demo-credentials-card">
-            <div className="demo-credentials-head">
-              <Sparkles size={14} />
-              <strong>1-Click Organization Demo Login</strong>
+          {DEMO_MODE && (
+            <div className="demo-credentials-card">
+              <div className="demo-credentials-head">
+                <Sparkles size={14} />
+                <strong>1-Click Organization Demo Login</strong>
+              </div>
+              <p>Pre-verified organization (KSLSA):</p>
+              <code>{DEMO_ACCOUNTS.organization}</code>
+              <Button
+                type="button"
+                variant="secondary"
+                className="demo-quick-btn"
+                onClick={() => void performLogin(DEMO_ACCOUNTS.organization, DEMO_PASSWORD)}
+                disabled={loading}
+              >
+                {loading ? "Signing in…" : "Quick Sign In as Organization →"}
+              </Button>
             </div>
-            <p>Pre-verified organization (KSLSA):</p>
-            <code>kslsa@seed.outlawedotr.local</code>
-            <Button
-              type="button"
-              variant="secondary"
-              className="demo-quick-btn"
-              onClick={() => void performLogin("kslsa@seed.outlawedotr.local", "ChangeMe123!seed")}
-              disabled={loading}
-            >
-              {loading ? "Signing in…" : "Quick Sign In as Organization →"}
-            </Button>
-          </div>
+          )}
 
           <label>
             Email address

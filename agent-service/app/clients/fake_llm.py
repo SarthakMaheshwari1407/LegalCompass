@@ -214,6 +214,12 @@ def get_fake_llm() -> FakeLLM:
     global _instance
     if _instance is None:
         _instance = FakeLLM(FakeLLMConfig.from_env())
+        from app.config import settings
+
+        if settings.demo_mode:
+            from app.clients.demo_responses import install_demo_responses
+
+            install_demo_responses(_instance)
     return _instance
 
 

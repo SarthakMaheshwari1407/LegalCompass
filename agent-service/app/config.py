@@ -24,6 +24,19 @@ def _int_env(name: str, default: int) -> int:
         return default
 
 
+# Demo mode, for a public demo anyone can sign in to. Generation always uses
+# FakeLLM and embeddings the local hashing embedder, whatever AI_PROVIDER and
+# EMBEDDING_PROVIDER say, so strangers can never spend the Gemini budget.
+# DEMO_ALLOW_REAL_AI=true lifts the lock (a private, invite-only demo).
+DEMO_MODE = os.getenv("DEMO_MODE", "false").strip().lower() == "true"
+DEMO_AI_LOCKED = DEMO_MODE and os.getenv("DEMO_ALLOW_REAL_AI", "false").strip().lower() != "true"
+
+
+def _provider_env(name: str, default: str, demo_value: str) -> str:
+    if DEMO_AI_LOCKED:
+        return demo_value
+    return os.getenv(name, default).strip().lower()
+
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "OUTLAWED OTR Agent Service"
@@ -31,7 +44,8 @@ class Settings:
 
     supabase_url: str | None = os.getenv("SUPABASE_URL")
     supabase_service_role_key: str | None = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
-    ai_provider: str = os.getenv("AI_PROVIDER", "gemini").strip().lower()
+    demo_mode: bool = DEMO_MODE
+    ai_provider: str = _provider_env("AI_PROVIDER", "gemini", demo_value="fake")
     gemini_api_key: str | None = os.getenv("GEMINI_API_KEY")
     anthropic_api_key: str | None = os.getenv("ANTHROPIC_API_KEY")
     internal_api_key: str | None = os.getenv("INTERNAL_API_KEY")
@@ -52,7 +66,7 @@ class Settings:
     # "gemini", or "hashing": a free, local, deterministic embedding for
     # benchmarks and load tests at scale (services/hashing_embedder.py). Not
     # semantic: never use it for real search quality.
-    embedding_provider: str = os.getenv("EMBEDDING_PROVIDER", "gemini").strip().lower()
+    embedding_provider: str = _provider_env("EMBEDDING_PROVIDER", "gemini", demo_value="hashing")
     embedding_dimensions: int = 1536
 
     storage_bucket: str = os.getenv("RAW_SUBMISSIONS_BUCKET", "raw-submissions")

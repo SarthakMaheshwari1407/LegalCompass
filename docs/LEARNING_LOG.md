@@ -1415,3 +1415,87 @@ hybrid beats either half, and where the system falls over.
    - Once arrivals exceed capacity, requests queue: latency grows without
      bound and some time out.
    - Fixing the service time (an index instead of a scan) moves the knee.
+
+## 2026-12-11 — Step 18: One-command run + live demo
+
+**What changed:**
+- **Production Dockerfiles.**
+  - agent-service: one image for the API and the worker. It is
+    multi-stage: dependencies are installed into a virtualenv in a build
+    stage, and only that and `app/` are copied into a slim image that runs
+    as user `app`.
+  - web: built once per portal. It uses Next's standalone output and runs
+    as user `node`; the images are 328 MB.
+- **`docker compose --profile app up -d --build` starts everything:** both
+  portals, the API, the worker (its own container), Redis, Prometheus and
+  Grafana, each with a health check. Plain `docker compose up -d` still
+  starts only Redis, so the host-based workflow is unchanged.
+- **Docker networking fix in the web app.**
+  - Inside a container, `127.0.0.1` is the container itself, so the server
+    gets its own Supabase address (`SUPABASE_INTERNAL_URL`).
+  - The session cookie name is pinned to the browser's URL, so server and
+    browser still share the same session.
+- **Demo mode.**
+  - `DEMO_MODE=true` forces FakeLLM and the local embedder in
+    agent-service, whatever the env says.
+  - Similar cases and text answers say plainly that no model was called.
+  - The login pages' one-click demo accounts are now only built into demo
+    builds; a private build ships no demo password (checked: 0 files).
+- **Deployment.** `docs/DEPLOY.md` and `deploy/` cover one VPS, Caddy for
+  HTTPS, and your own Supabase project. A new CI job builds both images and
+  checks that they run as non-root users.
+
+**Why:** "it works on my machine" with four terminals isn't a deployable
+system. A reviewer should be able to run it with one command, and a
+stranger should be able to try the demo without costing anything.
+
+**Concepts used:**
+- multi-stage builds;
+- non-root containers;
+- build-time vs run-time configuration (`NEXT_PUBLIC_*` is compiled in);
+- BuildKit build secrets;
+- health checks and `depends_on: service_healthy`;
+- compose profiles and YAML anchors;
+- container networking (`host.docker.internal`);
+- reverse proxies with automatic TLS;
+- fail-safe defaults.
+
+**Mistakes I hit:**
+- Port 3000/3001 were still taken after stopping the dev servers. Killing
+  `npm run dev` left its Next.js child process running (an orphan on
+  Windows), and it had to be stopped by PID.
+- With the Docker worker running, the worker tests timed out. The
+  container was claiming the test jobs from the same database, which is
+  exactly what a competing consumer does. The tests are fine; the
+  instructions now say to stop it first.
+- "Ask the library" in demo mode can't give an answer: a placeholder cites
+  nothing, so the citation check rejects it. That is the guardrail
+  working. I documented it instead of weakening the check for the demo.
+
+**Alternatives considered:**
+- Baking the env file into the web image: it would leave secrets in a
+  layer. A build secret mounts the file only for the build.
+- `network_mode: host`: unreliable on Docker Desktop. An internal URL plus
+  a pinned cookie name works everywhere.
+- Vercel, Render or Fly.io instead of a VPS (comparison in DEPLOY.md). The
+  long-running worker is what tips it to one VPS.
+- Hiding the AI key on the demo and relying on that alone. The config-level
+  lock also covers someone setting the key by mistake.
+
+**Likely interview questions:**
+1. *How do you keep secrets out of Docker images?*
+   - `.dockerignore` excludes env files.
+   - Values needed at build time come in as BuildKit secrets, which are
+     mounted for one `RUN` step and never written to a layer.
+   - Run-time secrets come from env files.
+   - I checked the built images with grep: no key, no env file.
+2. *Why does the worker run as its own process/container?*
+   It's a long-running consumer that holds job leases and heartbeats. It
+   scales on its own, restarts on its own, and gets a stop grace period so
+   in-flight jobs finish; anything unfinished is re-claimed when its lease
+   expires.
+3. *How do you stop a public demo from running up an AI bill?*
+   - Fail-safe configuration: demo mode forces the fake model in code, so
+     a mistaken env var can't turn on spending.
+   - Rate limits and per-org budgets (Step 16) are the second layer.
+   - Private deployments switch it off on purpose.

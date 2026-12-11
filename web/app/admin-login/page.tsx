@@ -7,10 +7,11 @@ import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { OutlawedIndiaBrand } from "@/components/layout/BrandLogo";
+import { DEMO_ACCOUNTS, DEMO_MODE, DEMO_PASSWORD } from "@/lib/demo";
 
 export default function AdminLoginPage() {
-  const [email, setEmail] = useState("admin.outlawedindia@seed.outlawedotr.local");
-  const [password, setPassword] = useState("ChangeMe123!seed");
+  const [email, setEmail] = useState<string>(DEMO_MODE ? DEMO_ACCOUNTS.admin : "");
+  const [password, setPassword] = useState(DEMO_MODE ? DEMO_PASSWORD : "");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -61,23 +62,25 @@ export default function AdminLoginPage() {
           <p>Central insight library, organization verification, and proposal decisions.</p>
         </div>
 
-        <div className="demo-credentials-card demo-credentials-admin">
-          <div className="demo-credentials-head">
-            <Sparkles size={14} />
-            <strong>1-Click Admin Demo Login</strong>
+        {DEMO_MODE && (
+          <div className="demo-credentials-card demo-credentials-admin">
+            <div className="demo-credentials-head">
+              <Sparkles size={14} />
+              <strong>1-Click Admin Demo Login</strong>
+            </div>
+            <p>Operator administrator account:</p>
+            <code>{DEMO_ACCOUNTS.admin}</code>
+            <Button
+              type="button"
+              variant="secondary"
+              className="demo-quick-btn"
+              onClick={() => void performLogin(DEMO_ACCOUNTS.admin, DEMO_PASSWORD)}
+              disabled={loading}
+            >
+              {loading ? "Signing in…" : "Quick Sign In as Admin →"}
+            </Button>
           </div>
-          <p>Operator administrator account:</p>
-          <code>admin.outlawedindia@seed.outlawedotr.local</code>
-          <Button
-            type="button"
-            variant="secondary"
-            className="demo-quick-btn"
-            onClick={() => void performLogin("admin.outlawedindia@seed.outlawedotr.local", "ChangeMe123!seed")}
-            disabled={loading}
-          >
-            {loading ? "Signing in…" : "Quick Sign In as Admin →"}
-          </Button>
-        </div>
+        )}
 
         <label>
           Email address
