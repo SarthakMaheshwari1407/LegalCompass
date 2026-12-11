@@ -235,3 +235,60 @@ text, and the GA text model is the safer default); widening the column to
    Replace the embedding function and the database client with fakes
    (monkeypatch), then assert which path ran: vector when a vector exists,
    lexical when the embedding call fails or no post has a vector.
+
+## 2026-12-11 — Step 5: Test setup, FakeLLM, RLS tests and CI
+
+**What changed:** Added a FakeLLM provider (`AI_PROVIDER=fake`) with
+configurable latency, failure rate and error types; unit tests for redaction
+chunking and risk aggregation; 31 RLS tests that impersonate each role
+against the local Postgres; a GitHub Actions workflow that runs lint,
+type-check and all tests on every PR; test docs in `docs/LOCAL_SETUP.md`.
+60 Python tests in total.
+
+**Concepts used:** test double / fake behind an interface, fault injection,
+seeded randomness for repeatable tests, Postgres role switching
+(`set local role`) and JWT claims (`request.jwt.claims`), transaction
+rollback for test isolation, savepoints, CI as a merge gate.
+
+**Why this design:**
+- *A fake, not a mock library.* Every service imports
+  `generate_structured` from `ai_client`, and `ai_client` routes to FakeLLM
+  when `AI_PROVIDER=fake`. Services don't know they are being tested, and the
+  same switch works for demos and load tests (latency and failures from env
+  vars), not just unit tests.
+- *Errors look like the real thing.* FakeLLM raises `TimeoutError` or an
+  error with `.code` (429/500/400), like google-genai's `APIError`, so the
+  retry logic in Step 7 can sort retryable from permanent errors the same
+  way for both.
+- *Two locks against a real API call in tests.* `conftest.py` sets
+  `APP_ENV=test` before the app is imported, which makes `config.py` skip the
+  `.env` files entirely, and asserts that no Gemini key is visible.
+- *RLS tests impersonate, they don't sign in.* PostgREST runs each request as
+  the `authenticated` (or `anon`) role with the JWT claims in a setting that
+  `auth.uid()` reads. The tests do exactly that inside a transaction, so they
+  exercise the real policies and triggers, and `rollback` cleans up for free.
+  Expected refusals run inside a savepoint (`conn.transaction()` nested), so
+  one refused statement doesn't abort the whole test transaction.
+- *The tests were checked for teeth.* A deliberately leaky policy and a
+  disabled guard trigger made the matching assertions fail.
+
+**Alternatives considered:** `unittest.mock.patch` on each service (brittle:
+patches import paths, not behaviour); pgTAP for SQL-level tests (another
+language and toolchain to learn); signing in as seeded users through
+supabase-py (slower, needs the seed, leaves data behind); a plain
+`postgres` service container in CI (would lack Supabase's `auth` schema and
+roles, so the migrations wouldn't apply).
+
+**Likely interview questions:**
+1. *How do you test Row Level Security?*
+   Connect as a superuser, then per test `set local role authenticated` and
+   set `request.jwt.claims` to the user's id, exactly as PostgREST does. Check
+   what that user can select, insert and update, then roll the transaction
+   back. Check the tests catch a weakened policy.
+2. *Why a fake LLM instead of calling the real model with a small prompt?*
+   Real calls cost money, are slow and non-deterministic, and you can't make
+   them fail on demand. A fake gives repeatable answers and lets you inject a
+   429 or a timeout exactly when you want, which is what retry logic needs.
+3. *A test is flaky because of injected random failures. What do you do?*
+   Seed the random generator (`FAKE_LLM_SEED`), or for exact behaviour use a
+   queued sequence (`fail_next("429", "429")`) instead of a rate.
