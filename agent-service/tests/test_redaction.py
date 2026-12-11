@@ -142,3 +142,58 @@ def test_redacted_text_keeps_chunk_order():
     result = summarise([chunk("one"), chunk("two"), chunk("three")])
 
     assert result["redacted_text"] == "one\n\ntwo\n\nthree"
+
+
+# ---------------------------------------------------------------------------
+# redact_chunk_hybrid — deterministic layer around the LLM (FakeLLM)
+# ---------------------------------------------------------------------------
+
+NOTE = "Ramesh (98450 12345, FIR No. 12/2025) met the PLV at the Haveri DLSA."
+
+
+def echo(prompt: str) -> dict:
+    """A 'model' that redacts nothing: returns the chunk it was sent."""
+    body = prompt.split("<<<\n", 1)[1].rsplit("\n>>>", 1)[0]
+    return {"redacted_text": body, "residual_risk": "none"}
+
+
+async def test_the_model_never_sees_patterned_identifiers(fake_llm):
+    fake_llm.respond_with(RedactionChunkResult, echo)
+
+    await redaction.redact_chunk_hybrid(NOTE, 1, 1)
+
+    sent = fake_llm.calls[0].user_prompt
+    assert "98450 12345" not in sent and "12/2025" not in sent
+    assert "[REDACTED: PHONE]" in sent and "[REDACTED: CASE_NUMBER]" in sent
+    assert "Haveri DLSA" in sent  # institutions are left for the model to keep
+
+
+async def test_findings_include_what_the_deterministic_layer_masked(fake_llm):
+    fake_llm.respond_with(
+        RedactionChunkResult,
+        lambda prompt: {
+            **echo(prompt),
+            "findings": [{"category": "PERSON", "count": 1}, {"category": "PHONE", "count": 1}],
+        },
+    )
+
+    result = await redaction.redact_chunk_hybrid(NOTE, 1, 1)
+
+    counts = {f.category: f.count for f in result.findings}
+    assert counts == {"PERSON": 1, "PHONE": 2, "CASE_NUMBER": 1}
+    assert result.residual_risk == "none"
+
+
+async def test_a_leak_in_the_model_output_is_masked_and_forces_review(fake_llm):
+    # The model "restores" a phone number that was masked before it saw the text.
+    fake_llm.respond_with(
+        RedactionChunkResult,
+        lambda prompt: {"redacted_text": "[REDACTED: PERSON] called 98450 12345.", "residual_risk": "none"},
+    )
+
+    result = await redaction.redact_chunk_hybrid(NOTE, 1, 1)
+
+    assert result.redacted_text == "[REDACTED: PERSON] called [REDACTED: PHONE]."
+    assert result.residual_risk == "high"
+    assert "post-check found 1 identifier(s) (mobile)" in result.residual_note
+    assert summarise([result])["redaction_status"] == "needs_manual_review"

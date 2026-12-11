@@ -276,7 +276,7 @@ async def test_llm_calls_per_document_are_limited(seed, worker, tune, monkeypatc
         in_flight -= 1
         return RedactionChunkResult(redacted_text=f"[{index}]", residual_risk="none")
 
-    monkeypatch.setattr(pipeline_module, "redact_chunk", slow_redact)
+    monkeypatch.setattr(pipeline_module, "redact_chunk_hybrid", slow_redact)
     submission = extracted(seed, paragraphs(6))
 
     await step(worker)
