@@ -1206,3 +1206,126 @@ verifier. A minimum-similarity threshold would be a cheap first filter.
    Filter by the user's permissions at retrieval time, before anything
    reaches the prompt, with the same rules as the database's row-level
    security, and test it with a document that must never appear.
+
+## 2026-12-11 — Step 16: LLM cost control
+
+**What changed:**
+- **Rate limits:** a Redis token bucket per user and per organisation,
+  checked atomically by one Lua script. It replaces the Postgres fixed
+  window from Step 4 and is enforced in agent-service in front of every AI
+  route: 429 with Retry-After, and 503 when Redis is down (fail closed).
+- **Token accounting:** every model call records tokens and estimated cost
+  in `llm_usage` (org, user, feature, model), via a context variable set by
+  the API guard or the worker stage.
+- **Monthly budgets:** each organisation has a budget (default $5,
+  admin-only). Once it's used, the API answers 402 and the worker stops the
+  stage.
+- **Admin dashboard:** shows each organisation's spend this month and
+  flags the ones over budget.
+- **Semantic cache for "Ask the library":** a similar question (cosine ≥
+  0.95) in the same visibility scope reuses a verified answer.
+  - Cited posts are re-checked for the new asker.
+  - A trigger drops answers whose cited posts change.
+- **Circuit breaker per model:** after 5 consecutive outage errors the model
+  is skipped for 30 s, then one trial call goes through. The fallback model
+  is tried first, then a fast "AI temporarily unavailable".
+- 38 new tests (279 Python in total).
+
+**Why a Lua script (the race).** A rate limiter is "read the count →
+decide → write the new count". As separate commands, two requests can
+interleave:
+1. A reads 1 token;
+2. B reads 1 token;
+3. A writes 0 and is allowed;
+4. B writes 0 and is allowed.
+
+Two requests got through on one token. Under load this grows without
+bound; the test `test_why_it_must_be_one_atomic_script` shows a naive
+version letting **more than 10** of 50 concurrent requests through a bucket
+of 10.
+
+Redis runs a Lua script as one indivisible step: no other command runs
+between its read and its write. The same test against the script allows
+**exactly 10**. The script also checks every bucket (user and org) before
+taking from any, so a refused request costs nothing, and it reads the time
+from Redis itself, so app servers with different clocks agree.
+
+**Concepts used:** token bucket vs fixed window, atomicity and
+check-then-act races, Redis Lua scripting, fail-closed, cost attribution
+via context, budgets and 402, circuit breaker states
+(closed/open/half-open), fallback chains, semantic caching and
+embeddings, cache invalidation by dependency, visibility-scoped caches.
+
+**Why this design:**
+- *Token bucket over fixed window.* A fixed window allows a double burst at
+  the boundary (the last second of one window plus the first of the next);
+  a bucket refills smoothly and its capacity is exactly the burst you allow.
+- *Enforce where the money is spent.* Every model call goes through
+  agent-service, so the limit and the budget live there. The web route
+  can't be skipped by some other client, and the web app no longer writes
+  to Postgres on every AI request.
+- *Attribution by context.* The guard (API) or the stage (worker) sets who
+  is paying once; the AI client records every call without any service
+  passing ids around.
+- *Budgets in the database.* One source of truth (an admin-editable column)
+  that both the API and the dashboard read. Orgs can edit their own
+  profile row, so the existing guard trigger now also protects the budget
+  column (a test proves an org can't raise its own).
+- *A cache that can't leak or go stale.*
+  - Answers are shared only within a visibility scope.
+  - On a hit, each cited post is re-checked for the new asker.
+  - A trigger deletes cached answers when a cited post's content or
+    visibility changes.
+  - "No answer" isn't cached, because tomorrow's post might answer it.
+- *The breaker only counts outages.* 429, 5xx, timeouts and dropped
+  connections open it; a 400 means our request was wrong and the provider
+  is fine.
+
+**Measured:**
+- Token bucket against real Redis: 50 concurrent requests, bucket of 10 →
+  exactly 10 allowed.
+- Cache benchmark (real embeddings, simulated generation): 63% of
+  paraphrases hit at 0.95; 0 false hits on same-topic different questions;
+  100% of exact repeats hit. A hit takes about 0.01 s instead of about
+  4 s (0 model calls instead of 2).
+- Paraphrases scored at least 0.896; different questions at most 0.839.
+- Through the running app: a limit of 3/min gave 200, 200, 200, then 429
+  with Retry-After; an org at a $0 budget got the 402 message; the
+  dashboard flagged it.
+
+**Honest caveats:**
+- Prices are assumed defaults ($0.30 / $2.50 per million tokens), so
+  costs are estimates until set to real prices.
+- Embedding calls aren't counted in the budget yet.
+- In this data model an organisation is one account, so the per-user and
+  per-org buckets coincide for orgs until orgs have several members.
+- Breaker state is per process.
+
+**Alternatives considered:**
+- keep the Postgres limiter (a write per request, fixed window);
+- `INCR` + `EXPIRE` in Redis (atomic, but a fixed window again);
+- a Redis transaction with WATCH/MULTI (optimistic retries under
+  contention; Lua is simpler);
+- a library like `limits` (another dependency for ~30 lines of Lua);
+- an exact-match cache (misses every paraphrase);
+- a cache shared across scopes (could leak a members-only answer);
+- TTL-only cache invalidation (serves stale answers until expiry).
+
+**Likely interview questions:**
+1. *Why must a distributed rate limiter be atomic, and how did you do it?*
+   Read-decide-write as separate steps races, so concurrent requests all
+   see the same count and all pass. A Redis Lua script runs as one atomic
+   operation. Proved with a test: the naive version lets more than 10 of
+   50 concurrent requests through a bucket of 10; the script lets exactly
+   10 through.
+2. *What's a circuit breaker and when does it help?*
+   After N consecutive failures it stops calling a struggling dependency
+   for a cooldown (open), then lets one trial through (half-open) and
+   closes on success. It turns slow failures into fast ones, protects the
+   provider while it recovers, and pairs with a fallback.
+3. *How do you make a semantic cache safe for answers with access control?*
+   Partition it by permission scope, re-check permissions for the cited
+   sources on every hit, invalidate when a cited source changes, and pick
+   the similarity threshold from data: here paraphrases scored ≥ 0.896
+   and different questions ≤ 0.839, and the threshold is set
+   conservatively above that range.

@@ -1,0 +1,666 @@
+{
+  "embedding_model": "gemini-embedding-001",
+  "configured_threshold": 0.95,
+  "simulated_llm_latency_ms": 2000,
+  "phases": {
+    "A first questions": {
+      "questions": 19,
+      "hit_rate": 0.0,
+      "median_seconds": 4.045,
+      "model_calls": 38,
+      "rows": [
+        {
+          "question": "How did organisations increase legal aid applications in remote villages?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.101,
+          "model_calls": 2
+        },
+        {
+          "question": "How were stopped widow pensions restored after records were digitised?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.106,
+          "model_calls": 2
+        },
+        {
+          "question": "How can more motor accident claims be settled at a Lok Adalat?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.037,
+          "model_calls": 2
+        },
+        {
+          "question": "How did self-help groups learn to avoid UPI fraud?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.072,
+          "model_calls": 2
+        },
+        {
+          "question": "How were unpaid wages recovered for brick kiln workers?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.048,
+          "model_calls": 2
+        },
+        {
+          "question": "How did people with disabilities get certificates without travelling to the district hospital?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.04,
+          "model_calls": 2
+        },
+        {
+          "question": "How were cancelled ration cards reinstated?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.028,
+          "model_calls": 2
+        },
+        {
+          "question": "How did prison legal aid clinics help undertrial prisoners?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.029,
+          "model_calls": 2
+        },
+        {
+          "question": "When is the best time to hold meetings to prevent child marriage?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.062,
+          "model_calls": 2
+        },
+        {
+          "question": "How did transgender persons get help applying for identity certificates?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.047,
+          "model_calls": 2
+        },
+        {
+          "question": "How quickly can acid attack survivors receive compensation?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.052,
+          "model_calls": 2
+        },
+        {
+          "question": "How did elderly parents get maintenance from their children?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.025,
+          "model_calls": 2
+        },
+        {
+          "question": "How were bonded labourers at a quarry released?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.032,
+          "model_calls": 2
+        },
+        {
+          "question": "How were land boundary disputes between neighbours settled without court?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.045,
+          "model_calls": 2
+        },
+        {
+          "question": "How did women file domestic incident reports at legal aid camps?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.059,
+          "model_calls": 2
+        },
+        {
+          "question": "How were migrant workers arriving by train protected from fake job offers?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.046,
+          "model_calls": 2
+        },
+        {
+          "question": "How did schools help children report sexual abuse?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.041,
+          "model_calls": 2
+        },
+        {
+          "question": "How were MGNREGA wage delays raised effectively?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.043,
+          "model_calls": 2
+        },
+        {
+          "question": "How did tribal villagers stop missing court dates?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.045,
+          "model_calls": 2
+        }
+      ]
+    },
+    "B paraphrases": {
+      "questions": 19,
+      "hit_rate": 0.632,
+      "median_seconds": 0.014,
+      "model_calls": 14,
+      "rows": [
+        {
+          "question": "What helped more people in remote villages apply for free legal aid?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.028,
+          "model_calls": 2
+        },
+        {
+          "question": "How did organisations get widows' pensions paid again after digitisation stopped them?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.04,
+          "model_calls": 2
+        },
+        {
+          "question": "What increased settlements of motor accident compensation claims at Lok Adalats?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.047,
+          "model_calls": 2
+        },
+        {
+          "question": "How were women in self-help groups taught to protect themselves from UPI scams?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.026,
+          "model_calls": 2
+        },
+        {
+          "question": "How did brick kiln workers get back the wages they were owed?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.012,
+          "model_calls": 0
+        },
+        {
+          "question": "How could disabled people obtain certificates without going to the district hospital?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.014,
+          "model_calls": 0
+        },
+        {
+          "question": "How did families get their cancelled ration cards restored?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.009,
+          "model_calls": 0
+        },
+        {
+          "question": "In what ways did legal aid clinics in prisons help undertrials?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 36.765,
+          "model_calls": 2
+        },
+        {
+          "question": "What is the right time to hold village meetings against child marriage?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.09,
+          "model_calls": 2
+        },
+        {
+          "question": "How were transgender applicants helped to obtain their identity certificates?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.014,
+          "model_calls": 0
+        },
+        {
+          "question": "How fast did acid attack survivors get compensation paid?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.014,
+          "model_calls": 0
+        },
+        {
+          "question": "How did abandoned elderly parents obtain maintenance from their children?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.067,
+          "model_calls": 2
+        },
+        {
+          "question": "How was the release of bonded labourers from a quarry achieved?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.016,
+          "model_calls": 0
+        },
+        {
+          "question": "How did neighbours settle land boundary disputes without going to court?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.008,
+          "model_calls": 0
+        },
+        {
+          "question": "How could women file domestic incident reports at legal aid camps?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.013,
+          "model_calls": 0
+        },
+        {
+          "question": "How were migrant workers arriving at railway stations protected from fake jobs?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.033,
+          "model_calls": 0
+        },
+        {
+          "question": "How did schools make it easier for children to report sexual abuse?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.011,
+          "model_calls": 0
+        },
+        {
+          "question": "What was an effective way to raise MGNREGA wage delays?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.011,
+          "model_calls": 0
+        },
+        {
+          "question": "What stopped tribal villagers from missing their court dates?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.009,
+          "model_calls": 0
+        }
+      ]
+    },
+    "C same topic, different question": {
+      "questions": 19,
+      "hit_rate": 0.0,
+      "median_seconds": 4.043,
+      "model_calls": 38,
+      "rows": [
+        {
+          "question": "What went wrong when legal aid camps were held on market days?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.085,
+          "model_calls": 2
+        },
+        {
+          "question": "Why did pensions stop after Aadhaar records were linked?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.038,
+          "model_calls": 2
+        },
+        {
+          "question": "What problem did insurers cause at Lok Adalat sittings?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.045,
+          "model_calls": 2
+        },
+        {
+          "question": "Which helpline number was taught for reporting cyber fraud?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.053,
+          "model_calls": 2
+        },
+        {
+          "question": "When should wage claims for seasonal workers be filed?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.027,
+          "model_calls": 2
+        },
+        {
+          "question": "What should be checked on a disability certificate?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.046,
+          "model_calls": 2
+        },
+        {
+          "question": "Why did individual ration card reinstatement applications fail?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.047,
+          "model_calls": 2
+        },
+        {
+          "question": "Why did some prisoners stay in jail even after bail was granted?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.032,
+          "model_calls": 2
+        },
+        {
+          "question": "Who should be involved in village meetings about child marriage?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.048,
+          "model_calls": 2
+        },
+        {
+          "question": "Why were help sessions at government offices poorly attended by transgender applicants?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.036,
+          "model_calls": 2
+        },
+        {
+          "question": "How did the DLSA reach survivors who didn't know about victim compensation?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.059,
+          "model_calls": 2
+        },
+        {
+          "question": "What risks did seniors face after filing maintenance claims?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.057,
+          "model_calls": 2
+        },
+        {
+          "question": "What should be arranged for families on the day of a bonded labour rescue?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.042,
+          "model_calls": 2
+        },
+        {
+          "question": "When should boundary disputes not be mediated?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.045,
+          "model_calls": 2
+        },
+        {
+          "question": "Why did women hesitate to approach the protection officer at camps?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.043,
+          "model_calls": 2
+        },
+        {
+          "question": "Why did railway station help desks need staff speaking home languages?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.039,
+          "model_calls": 2
+        },
+        {
+          "question": "Why were one-off POCSO lectures ineffective?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.033,
+          "model_calls": 2
+        },
+        {
+          "question": "Why were online MGNREGA complaints not useful?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.028,
+          "model_calls": 2
+        },
+        {
+          "question": "Why were written translated notices of summons not enough?",
+          "hit": false,
+          "kind": "answer",
+          "seconds": 4.028,
+          "model_calls": 2
+        }
+      ]
+    },
+    "D exact repeats": {
+      "questions": 19,
+      "hit_rate": 1.0,
+      "median_seconds": 0.008,
+      "model_calls": 0,
+      "rows": [
+        {
+          "question": "How did organisations increase legal aid applications in remote villages?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.016,
+          "model_calls": 0
+        },
+        {
+          "question": "How were stopped widow pensions restored after records were digitised?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.009,
+          "model_calls": 0
+        },
+        {
+          "question": "How can more motor accident claims be settled at a Lok Adalat?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.008,
+          "model_calls": 0
+        },
+        {
+          "question": "How did self-help groups learn to avoid UPI fraud?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.009,
+          "model_calls": 0
+        },
+        {
+          "question": "How were unpaid wages recovered for brick kiln workers?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.009,
+          "model_calls": 0
+        },
+        {
+          "question": "How did people with disabilities get certificates without travelling to the district hospital?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.022,
+          "model_calls": 0
+        },
+        {
+          "question": "How were cancelled ration cards reinstated?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.01,
+          "model_calls": 0
+        },
+        {
+          "question": "How did prison legal aid clinics help undertrial prisoners?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.008,
+          "model_calls": 0
+        },
+        {
+          "question": "When is the best time to hold meetings to prevent child marriage?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.006,
+          "model_calls": 0
+        },
+        {
+          "question": "How did transgender persons get help applying for identity certificates?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.011,
+          "model_calls": 0
+        },
+        {
+          "question": "How quickly can acid attack survivors receive compensation?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.009,
+          "model_calls": 0
+        },
+        {
+          "question": "How did elderly parents get maintenance from their children?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.008,
+          "model_calls": 0
+        },
+        {
+          "question": "How were bonded labourers at a quarry released?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.005,
+          "model_calls": 0
+        },
+        {
+          "question": "How were land boundary disputes between neighbours settled without court?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.005,
+          "model_calls": 0
+        },
+        {
+          "question": "How did women file domestic incident reports at legal aid camps?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.007,
+          "model_calls": 0
+        },
+        {
+          "question": "How were migrant workers arriving by train protected from fake job offers?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.005,
+          "model_calls": 0
+        },
+        {
+          "question": "How did schools help children report sexual abuse?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.006,
+          "model_calls": 0
+        },
+        {
+          "question": "How were MGNREGA wage delays raised effectively?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.006,
+          "model_calls": 0
+        },
+        {
+          "question": "How did tribal villagers stop missing court dates?",
+          "hit": true,
+          "kind": "answer",
+          "seconds": 0.006,
+          "model_calls": 0
+        }
+      ]
+    }
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.85,
+      "paraphrase_hits": 19,
+      "paraphrases": 19,
+      "false_hits_same_topic": 0,
+      "same_topic_questions": 19
+    },
+    {
+      "threshold": 0.9,
+      "paraphrase_hits": 18,
+      "paraphrases": 19,
+      "false_hits_same_topic": 0,
+      "same_topic_questions": 19
+    },
+    {
+      "threshold": 0.92,
+      "paraphrase_hits": 17,
+      "paraphrases": 19,
+      "false_hits_same_topic": 0,
+      "same_topic_questions": 19
+    },
+    {
+      "threshold": 0.94,
+      "paraphrase_hits": 16,
+      "paraphrases": 19,
+      "false_hits_same_topic": 0,
+      "same_topic_questions": 19
+    },
+    {
+      "threshold": 0.95,
+      "paraphrase_hits": 12,
+      "paraphrases": 19,
+      "false_hits_same_topic": 0,
+      "same_topic_questions": 19
+    },
+    {
+      "threshold": 0.96,
+      "paraphrase_hits": 9,
+      "paraphrases": 19,
+      "false_hits_same_topic": 0,
+      "same_topic_questions": 19
+    },
+    {
+      "threshold": 0.98,
+      "paraphrase_hits": 2,
+      "paraphrases": 19,
+      "false_hits_same_topic": 0,
+      "same_topic_questions": 19
+    }
+  ],
+  "similarity": {
+    "paraphrase_to_original": [
+      0.922,
+      0.902,
+      0.896,
+      0.943,
+      0.963,
+      0.965,
+      0.958,
+      0.941,
+      0.942,
+      0.962,
+      0.973,
+      0.948,
+      0.982,
+      0.981,
+      0.978,
+      0.96,
+      0.958,
+      0.979,
+      0.969
+    ],
+    "same_topic_other_question": [
+      0.75,
+      0.734,
+      0.794,
+      0.636,
+      0.619,
+      0.74,
+      0.827,
+      0.666,
+      0.839,
+      0.762,
+      0.633,
+      0.718,
+      0.666,
+      0.734,
+      0.732,
+      0.687,
+      0.611,
+      0.73,
+      0.681
+    ]
+  }
+}

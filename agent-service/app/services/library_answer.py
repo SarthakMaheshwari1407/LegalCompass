@@ -27,7 +27,10 @@ from dataclasses import dataclass, field
 
 from app.clients.ai_client import generate_structured
 from app.schemas.response_schemas import DraftClaim, LibraryDraft, SupportCheck
-from app.services.access import Requester
+from app.config import settings
+from app.observability import LIBRARY_CACHE
+from app.services.access import Requester, can_see_post
+from app.services.library_cache import AnswerCache, scope_for
 from app.services.library_search import Retrieved, Retriever, search_library
 
 log = logging.getLogger(__name__)
@@ -191,20 +194,44 @@ Embedder = Callable[[str], Awaitable[list[float] | None]]
 
 
 async def answer_events(
-    question: str, requester: Requester, retriever: Retriever, *, embed: Embedder
+    question: str,
+    requester: Requester,
+    retriever: Retriever,
+    *,
+    embed: Embedder,
+    cache: AnswerCache | None = None,
 ) -> AsyncIterator[dict]:
     """Yields {"type": ...} events; the last one is always type "done"."""
     if looks_like_personal_legal_problem(question):
         yield {"type": "helpline", "message": HELPLINE}
         yield {"type": "done", "kind": "helpline", "claims": [], "sources": [], "removed": 0,
-               "retrieval_mode": None, "notice": NOT_ADVICE}
+               "retrieval_mode": None, "notice": NOT_ADVICE, "cached": False}
         return
 
     yield {"type": "status", "message": "Searching the library…"}
-    retrieved = await search_library(question, requester, retriever, embed=embed)
+    # Embed once: the same vector serves the cache lookup and the retrieval.
+    try:
+        embedding = await embed(question)
+    except Exception:  # noqa: BLE001 - lexical search and no cache still work
+        log.warning("embedding the question failed", exc_info=True)
+        embedding = None
+
+    scope = scope_for(requester)
+    if cache is not None and embedding:
+        hit = await _cache_hit(cache, scope, embedding, requester, retriever)
+        if hit is not None:
+            for claim in hit.answer["claims"]:
+                yield claim
+            yield {**hit.answer["done"], "cached": True}
+            return
+
+    async def known_embedding(_question: str) -> list[float] | None:
+        return embedding
+
+    retrieved = await search_library(question, requester, retriever, embed=known_embedding)
     if not retrieved.chunks:
         yield {"type": "done", "kind": "no_answer", "message": NO_ANSWER, "claims": [], "sources": [],
-               "removed": 0, "retrieval_mode": retrieved.mode, "notice": NOT_ADVICE}
+               "removed": 0, "retrieval_mode": retrieved.mode, "notice": NOT_ADVICE, "cached": False}
         return
 
     yield {"type": "status", "message": f"Writing an answer from {len(retrieved.posts)} insights…"}
@@ -212,7 +239,7 @@ async def answer_events(
     if draft.personal_legal_problem:
         yield {"type": "helpline", "message": HELPLINE}
         yield {"type": "done", "kind": "helpline", "claims": [], "sources": [], "removed": 0,
-               "retrieval_mode": retrieved.mode, "notice": NOT_ADVICE}
+               "retrieval_mode": retrieved.mode, "notice": NOT_ADVICE, "cached": False}
         return
 
     yield {"type": "status", "message": "Checking every citation against its source…"}
@@ -222,10 +249,11 @@ async def answer_events(
 
     if not kept:
         yield {"type": "done", "kind": "no_answer", "message": NO_ANSWER, "claims": [], "sources": [],
-               "removed": removed, "retrieval_mode": retrieved.mode, "notice": NOT_ADVICE}
+               "removed": removed, "retrieval_mode": retrieved.mode, "notice": NOT_ADVICE, "cached": False}
         return
 
     cited: dict[str, dict] = {}
+    claim_events = []
     for claim in kept:
         citations = []
         for label in claim.citations:
@@ -233,8 +261,37 @@ async def answer_events(
             source = {"post_id": chunk.post_id, "field": chunk.field, "title": chunk.title}
             cited.setdefault(chunk.post_id, {"post_id": chunk.post_id, "title": chunk.title})
             citations.append(source)
-        yield {"type": "claim", "text": claim.text, "citations": citations}
+        event = {"type": "claim", "text": claim.text, "citations": citations}
+        claim_events.append(event)
+        yield event
 
-    yield {"type": "done", "kind": "answer", "claims": [c.text for c in kept],
-           "sources": list(cited.values()), "removed": removed,
-           "retrieval_mode": retrieved.mode, "notice": NOT_ADVICE}
+    done = {"type": "done", "kind": "answer", "claims": [c.text for c in kept],
+            "sources": list(cited.values()), "removed": removed,
+            "retrieval_mode": retrieved.mode, "notice": NOT_ADVICE}
+    yield {**done, "cached": False}
+
+    if cache is not None and embedding:
+        try:
+            await cache.store(scope, question, embedding, {"claims": claim_events, "done": done}, list(cited))
+        except Exception:  # noqa: BLE001 - a cache write must never break an answer
+            log.warning("could not store library answer in the cache", exc_info=True)
+
+
+async def _cache_hit(
+    cache: AnswerCache, scope: str, embedding: list[float], requester: Requester, retriever: Retriever
+):
+    """A cached answer this requester may see, or None."""
+    try:
+        hit = await cache.lookup(scope, embedding, settings.library_cache_similarity)
+    except Exception:  # noqa: BLE001 - a broken cache is just a miss
+        log.warning("library cache lookup failed", exc_info=True)
+        hit = None
+    if hit is not None:
+        posts = {str(p["id"]): p for p in await retriever.posts(hit.cited_post_ids)}
+        visible = all(pid in posts and can_see_post(posts[pid], requester) for pid in hit.cited_post_ids)
+        if visible:
+            LIBRARY_CACHE.labels(result="hit").inc()
+            await cache.mark_hit(hit.id)
+            return hit
+    LIBRARY_CACHE.labels(result="miss").inc()
+    return None

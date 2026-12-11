@@ -1024,3 +1024,142 @@ def test_plaintext_extracted_text_is_refused(world):
                 "update raw_submissions set extracted_text = 'Ramesh, 98450 12345' where id = %s",
                 [world.ids["submission_a"]],
             )
+
+
+# ---------------------------------------------------------------------------
+# Step 16: budgets, usage, semantic cache
+# ---------------------------------------------------------------------------
+
+
+def add_usage(world: World, org: str | None, cost: float) -> None:
+    world.act_as("service")
+    world.conn.execute(
+        """insert into llm_usage (org_id, user_id, feature, model, input_tokens, output_tokens, cost_usd)
+           values (%s, %s, '/test', 'fake', 100, 50, %s)""",
+        [world.ids[org] if org else None, world.ids[org] if org else None, cost],
+    )
+
+
+def test_an_org_cannot_raise_its_own_ai_budget(world):
+    world.act_as("org_a")
+
+    world.rowcount(
+        "update organizations set ai_monthly_budget_usd = 1000 where id = %s", [world.ids["org_a"]]
+    )
+
+    world.act_as("service")
+    assert world.scalar(
+        "select ai_monthly_budget_usd from organizations where id = %s", [world.ids["org_a"]]
+    ) == 5
+
+
+def test_an_admin_can_set_an_orgs_budget(world):
+    world.act_as("admin")
+
+    world.rowcount("update organizations set ai_monthly_budget_usd = 25 where id = %s", [world.ids["org_a"]])
+
+    assert world.scalar(
+        "select ai_monthly_budget_usd from organizations where id = %s", [world.ids["org_a"]]
+    ) == 25
+
+
+def test_budget_status_counts_this_month_only(world):
+    add_usage(world, "org_a", 1.25)
+    add_usage(world, "org_a", 2.00)
+    world.conn.execute(
+        "update llm_usage set at = now() - interval '40 days' where cost_usd = 2.00 and org_id = %s",
+        [world.ids["org_a"]],
+    )
+
+    spent, budget = world.conn.execute(
+        "select * from org_ai_budget_status(%s)", [world.ids["org_a"]]
+    ).fetchone()
+
+    assert (float(spent), float(budget)) == (1.25, 5.0)
+
+
+@pytest.mark.parametrize("who", [None, "reader", "org_a"])
+def test_clients_cannot_write_usage_or_check_budgets(world, who):
+    world.act_as(who)
+
+    assert world.is_denied(
+        """insert into llm_usage (feature, model, input_tokens, output_tokens, cost_usd)
+           values ('x', 'y', 1, 1, 0)"""
+    )
+    assert world.is_denied("select * from org_ai_budget_status(%s)", [world.ids["org_a"]])
+
+
+def test_usage_is_visible_to_admins_and_to_the_org_itself(world):
+    add_usage(world, "org_a", 0.5)
+    add_usage(world, "org_b", 0.7)
+
+    world.act_as("org_a")
+    assert world.scalar("select count(*) from llm_usage where org_id is not null") == 1
+    world.act_as("reader")
+    assert world.scalar("select count(*) from llm_usage") == 0
+    world.act_as("admin")
+    spend = dict(world.conn.execute(
+        "select org_id, spent_usd from org_ai_spend where org_id = any(%s)",
+        [[world.ids["org_a"], world.ids["org_b"]]],
+    ).fetchall())
+    assert {k: float(v) for k, v in spend.items()} == {world.ids["org_a"]: 0.5, world.ids["org_b"]: 0.7}
+
+
+def vec(first: float) -> str:
+    """A 1536-dim unit-ish vector; nearby `first` values mean similar vectors."""
+    return "[" + ",".join([str(first), "1.0"] + ["0"] * 1534) + "]"
+
+
+def cache_answer(world: World, scope: str, post: str, first: float = 0.0) -> int:
+    world.act_as("service")
+    return world.scalar(
+        """insert into library_answer_cache (scope, question, embedding, answer, cited_post_ids)
+           values (%s, 'q', %s::vector, '{"claims": []}', array[%s]::uuid[]) returning id""",
+        [scope, vec(first), world.ids[post]],
+    )
+
+
+def test_cache_lookup_respects_scope_and_similarity(world):
+    cached = cache_answer(world, "registered", "public_post")
+
+    def lookup(scope, first, threshold=0.95):
+        return world.scalar(
+            "select id from match_library_cache(%s, %s::vector, %s)", [scope, vec(first), threshold]
+        )
+
+    assert lookup("registered", 0.0) == cached        # identical question
+    assert lookup("registered", 0.1) == cached        # cosine ≈ 0.995: close enough
+    assert lookup("registered", 1.0) is None          # cosine ≈ 0.71: a different question
+    assert lookup("anon", 0.0) is None                # same question, different scope
+
+
+def test_changing_a_cited_post_invalidates_its_cached_answers(world):
+    keep = cache_answer(world, "registered", "registered_post")
+    drop = cache_answer(world, "registered", "public_post")
+
+    world.conn.execute("update posts set view_count = view_count + 1 where id = %s", [world.ids["public_post"]])
+    assert world.scalar("select count(*) from library_answer_cache where id = %s", [drop]) == 1  # views don't matter
+
+    world.conn.execute("update posts set key_takeaway = 'Revised.' where id = %s", [world.ids["public_post"]])
+
+    remaining = {row[0] for row in world.conn.execute(
+        "select id from library_answer_cache where id = any(%s)", [[keep, drop]]
+    ).fetchall()}
+    assert remaining == {keep}
+
+
+def test_unpublishing_a_cited_post_invalidates_its_cached_answers(world):
+    cached = cache_answer(world, "registered", "public_post")
+
+    world.conn.execute("update posts set status = 'rejected' where id = %s", [world.ids["public_post"]])
+
+    assert world.scalar("select count(*) from library_answer_cache where id = %s", [cached]) == 0
+
+
+@pytest.mark.parametrize("who", [None, "reader", "admin"])
+def test_clients_cannot_read_the_answer_cache(world, who):
+    cache_answer(world, "registered", "public_post")
+    world.act_as(who)
+
+    assert world.is_denied("select * from library_answer_cache")
+    assert world.is_denied("select * from match_library_cache('registered', %s::vector, 0.5)", [vec(0.0)])

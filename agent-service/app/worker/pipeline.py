@@ -29,6 +29,7 @@ from app.clients.embeddings_client import embed_text
 from app.clients.supabase_client import get_supabase_admin_client
 from app.config import settings
 from app.schemas.response_schemas import RedactionChunkResult
+from app.services import usage
 from app.services.embeddings import build_embedding_source
 from app.services.envelope import decrypt_text, encrypt_text, is_encrypted
 from app.services.file_extraction import extract_text
@@ -111,6 +112,18 @@ class Pipeline:
             cursor = await conn.execute(sql, params)
             return await cursor.fetchall()
 
+    async def _charge_to(self, job: Job, org_id) -> None:
+        """Attribute this stage's model calls to the org, and refuse to spend
+        once its monthly AI budget is used up (an admin can raise the budget
+        and requeue the job)."""
+        status = await usage.budget_status_pool(self.pool, str(org_id))
+        if status and status.exceeded:
+            raise PermanentJobError(str(usage.BudgetExceeded(status)))
+        # Set inside the handler's own task: the chunk tasks it starts inherit it.
+        usage.set_usage_context(usage.UsageContext(
+            feature=f"worker:{job.stage}", sink=usage.pool_sink(self.pool), org_id=str(org_id),
+        ))
+
     async def _submission(self, job: Job, columns: str) -> dict:
         row = await self._one(
             f"select {columns} from raw_submissions where id = %s", [job.submission_id]
@@ -150,9 +163,10 @@ class Pipeline:
     # ----- redact --------------------------------------------------------
 
     async def redact(self, job: Job) -> StageOutcome:
-        row = await self._submission(job, "extracted_text")
+        row = await self._submission(job, "extracted_text, org_id")
         if not row["extracted_text"]:
             raise PermanentJobError("There is no extracted text to redact.")
+        await self._charge_to(job, row["org_id"])
         # Rows from before encryption was added are still plaintext.
         text = (
             decrypt_text(row["extracted_text"], str(job.submission_id))
@@ -255,6 +269,7 @@ class Pipeline:
         if row["linked_post_id"]:
             # The organisation already built a post from it by hand.
             return StageOutcome(post_id=row["linked_post_id"])
+        await self._charge_to(job, row["org_id"])
 
         insight = await structure_insight(
             row["redacted_text"],

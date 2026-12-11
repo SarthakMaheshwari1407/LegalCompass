@@ -117,3 +117,54 @@ draining a burst, not the latency of a single upload on an idle system.
   is not part of the pipeline being timed.
 - Simulated latency is constant. Real model latency varies and has a long
   tail, which would widen p95 and p99.
+
+## "Ask the library" semantic cache: real embeddings, **simulated LLM**
+
+> Answer generation and verification are simulated (FakeLLM, 2,000 ms per
+> call). Embeddings are real (`gemini-embedding-001`). Measured 2026-12-11,
+> one run.
+
+**Workload:** the RAG eval library, as a signed-in reader, 19 topics:
+- A: the first question of each topic;
+- B: a paraphrase of it;
+- C: the topic's *other* question, which must not reuse A's answer;
+- D: A again, word for word.
+
+Threshold: 0.95 (the default).
+
+Command (from `agent-service/`):
+`.\.venv\Scripts\python scriptsenchmark\library_cache_bench.py`.
+Raw results: `scripts/benchmark/results/library_cache_bench.json`.
+
+| phase | questions | cache hit rate | median time | model calls |
+|---|---|---|---|---|
+| A first questions | 19 | 0% | 4.045 s | 38 |
+| B paraphrases | 19 | 63% | 0.014 s | 14 |
+| C same topic, different question | 19 | 0% | 4.043 s | 38 |
+| D exact repeats | 19 | 100% | 0.008 s | 0 |
+
+A hit skips both model calls (draft + verification). Here that was about
+4 s → about 0.01 s, because the simulated latency is 2 s per call.
+
+**Choosing the threshold (same embeddings):**
+
+| similarity threshold | paraphrases that hit | false hits (same topic, different question) |
+|---|---|---|
+| 0.85 | 19/19 | 0/19 |
+| 0.90 | 18/19 | 0/19 |
+| 0.92 | 17/19 | 0/19 |
+| 0.94 | 16/19 | 0/19 |
+| 0.95 | 12/19 | 0/19 |
+| 0.96 | 9/19 | 0/19 |
+| 0.98 | 2/19 | 0/19 |
+
+- **Paraphrases:** similarity to their original was at least 0.896
+  (median 0.960).
+- **Other questions on the same topic:** similarity to the best cached
+  question was at most 0.839 (median 0.730).
+
+On this set, any threshold between about 0.85 and 0.89 separates them
+perfectly. The default stays at a conservative 0.95, which hit 63% of
+paraphrases with no false hits, because a false hit serves a *wrong*
+answer. 19 synthetic pairs are too few to justify lowering it; this is the
+experiment to repeat on real question logs.

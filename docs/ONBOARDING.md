@@ -480,3 +480,8 @@ plus `search`), every admin page (`dashboard`, `knowledge-gaps`, `library`,
     `schema_additions.sql`, `middleware.ts`, `AskInsightChat.tsx`, a
     `.vscode` setup and a direct browser → storage upload that no longer
     exist).
+
+> **Changed in Step 16:** AI rate limits moved from Postgres (`check_rate_limit`,
+> removed) to a Redis token bucket in agent-service (`app/services/ai_guard.py`,
+> `rate_limit.py`), which also enforces each organisation's monthly AI budget
+> (402) and records token usage in `llm_usage`. The web guard only checks sign-in.

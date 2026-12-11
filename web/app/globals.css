@@ -2203,3 +2203,13 @@ a.admin-stat:hover { border-color: var(--brand); }
 .ask-empty { font-size: 14px; color: var(--ink); }
 .ask-helpline { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--caution-strong); border-radius: 12px; background: var(--caution); padding: 14px 16px; }
 .ask-helpline p { margin: 0; font-size: 14px; line-height: 1.55; }
+
+/* Admin dashboard: AI spend this month */
+.admin-spend { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); padding: 16px 18px; }
+.admin-spend h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 16px; }
+.admin-spend > p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.admin-spend-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-spend-table th { color: var(--muted); font-size: 11px; font-weight: 700; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.admin-spend-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.admin-spend-over td { color: var(--failed-strong); font-weight: 700; }
+.admin-spend-empty { margin: 0; color: var(--muted); font-size: 13px; }

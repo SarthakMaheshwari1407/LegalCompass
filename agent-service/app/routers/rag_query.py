@@ -17,11 +17,12 @@ from app.clients.supabase_client import get_supabase_admin_client
 from app.deps import verify_internal_key
 from app.schemas.request_schemas import RagQueryRequest
 from app.services.access import load_visible_post
+from app.services.ai_guard import ai_guard
 from app.services.rag_context import build_post_context, build_system_prompt
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["agent"], dependencies=[Depends(verify_internal_key)])
+router = APIRouter(tags=["agent"], dependencies=[Depends(verify_internal_key), Depends(ai_guard)])
 
 
 async def _log_exchange(post_id: str, user_id: str | None, question: str, answer: str) -> None:

@@ -43,6 +43,12 @@ jobs:
     env:
       # In CI a missing database is a failure, not a reason to skip RLS tests.
       REQUIRE_DB_TESTS: "1"
+    services:
+      # The AI rate-limit token buckets (tests/test_rate_limit.py).
+      redis:
+        image: redis:7.2-alpine
+        ports:
+          - 6379:6379
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

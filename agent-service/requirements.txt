@@ -26,3 +26,8 @@ cryptography>=42
 # The alternative, OpenTelemetry, needs a collector in between; Prometheus's
 # own client is one small dependency with no services.
 prometheus-client>=0.20
+
+# AI rate limits: token buckets in Redis, one atomic Lua script
+# (app/services/rate_limit.py). Postgres could do it too (Step 4 did, with a
+# fixed window), but every AI request then cost a database write.
+redis>=5.0

@@ -4,9 +4,10 @@ from app.deps import verify_internal_key
 from app.schemas.request_schemas import ApplicabilityRequest
 from app.schemas.response_schemas import ApplicabilityResponse
 from app.services.access import load_visible_post
+from app.services.ai_guard import ai_guard
 from app.services.applicability import assess_applicability
 
-router = APIRouter(tags=["agent"], dependencies=[Depends(verify_internal_key)])
+router = APIRouter(tags=["agent"], dependencies=[Depends(verify_internal_key), Depends(ai_guard)])
 
 
 @router.post("/applicability", response_model=ApplicabilityResponse)

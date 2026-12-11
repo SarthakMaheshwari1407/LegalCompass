@@ -46,6 +46,8 @@ type Organization = {
   verified_at: string | null;
   published_insight_count: number;
   useful_percentage: number | null;
+  /** monthly AI spend limit; only admins and the service role may change it */
+  ai_monthly_budget_usd: number;
   created_at: string;
 };
 
@@ -288,6 +290,7 @@ export type Database = {
           | "verified_at"
           | "published_insight_count"
           | "useful_percentage"
+          | "ai_monthly_budget_usd"
           | "created_at"
         >
       >;
@@ -441,6 +444,18 @@ export type Database = {
         > & { submission_id: string; org_id: string };
         Relationships: [];
       };
+      /** This month's AI spend per organization against its budget (admins see all). */
+      org_ai_spend: {
+        Row: {
+          org_id: string;
+          org_name: string;
+          budget_usd: number;
+          spent_usd: number;
+          tokens: number;
+          calls: number;
+        };
+        Relationships: [];
+      };
       /** Queue health; admins see every job, others only their own. */
       ingestion_queue_stats: {
         Row: {
@@ -471,12 +486,10 @@ export type Database = {
       is_verified_org: { Args: { check_id: string }; Returns: boolean };
       is_verified_reviewer: { Args: Record<string, never>; Returns: boolean };
       is_privileged_actor: { Args: Record<string, never>; Returns: boolean };
-      check_rate_limit: {
-        Args: { p_bucket: string; p_limit: number; p_window_seconds: number };
-        Returns: Array<{ allowed: boolean; retry_after_seconds: number }>;
-      };
       /** Admin only. False when the job isn't dead or was rejected in review. */
       requeue_ingestion_job: { Args: { p_job_id: number }; Returns: boolean };
+      /** Service role only: month-to-date AI spend vs budget for one org. */
+      org_ai_budget_status: { Args: { p_org_id: string }; Returns: Array<{ spent_usd: number; budget_usd: number }> };
       /** Admin only: writes a submission.viewed audit event. */
       record_submission_view: { Args: { p_submission_id: string }; Returns: undefined };
     };

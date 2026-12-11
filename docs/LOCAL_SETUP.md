@@ -53,6 +53,17 @@ npx supabase@latest status -o env
 You need `API_URL`, `PUBLISHABLE_KEY` and `SECRET_KEY` from that output.
 Studio (a web UI for the database) is at http://127.0.0.1:54323.
 
+## 2b. Start Redis
+
+The AI rate limits use Redis (token buckets):
+
+```powershell
+docker compose up -d        # from the repo root: starts Redis on :6379
+```
+
+Without Redis, every AI route answers 503, deliberately: if requests can't
+be counted, they aren't allowed to spend.
+
 ## 3. Create the env files
 
 Both files are git-ignored. Generate one shared secret for the web ↔
