@@ -1,7 +1,9 @@
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
+from app.clients.ai_client import AIUnavailable
 from app.config import settings
 from app.deps import PLACEHOLDER_KEYS, verify_internal_key  # noqa: F401 (re-exported)
 from app.routers import (
@@ -28,6 +30,12 @@ app = FastAPI(
 # No CORS middleware, deliberately. Only the Next.js server calls this service,
 # server to server, with the shared internal key. Allowing browser origins
 # would be the one change that makes the internal key bypassable.
+
+@app.exception_handler(AIUnavailable)
+async def ai_unavailable(_request: Request, exc: AIUnavailable) -> JSONResponse:
+    """Every model's circuit breaker is open: say so clearly and quickly."""
+    return JSONResponse({"detail": str(exc)}, status_code=503, headers={"Retry-After": "30"})
+
 
 app.include_router(structure.router)
 app.include_router(similar_cases.router)

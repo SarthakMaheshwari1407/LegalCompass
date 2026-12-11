@@ -3,9 +3,10 @@ from fastapi import APIRouter, Depends
 from app.deps import verify_internal_key
 from app.schemas.request_schemas import SimilarCasesRequest
 from app.schemas.response_schemas import SimilarCasesResponse
+from app.services.ai_guard import ai_guard
 from app.services.similarity import find_similar_cases
 
-router = APIRouter(tags=["agent"], dependencies=[Depends(verify_internal_key)])
+router = APIRouter(tags=["agent"], dependencies=[Depends(verify_internal_key), Depends(ai_guard)])
 
 
 @router.post("/similar-cases", response_model=SimilarCasesResponse)

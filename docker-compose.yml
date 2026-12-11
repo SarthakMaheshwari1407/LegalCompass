@@ -1,0 +1,16 @@
+# Supporting services the app needs besides Supabase (which runs via
+# `npx supabase start`). Start with:
+#
+#   docker compose up -d
+#
+# Redis holds the AI rate-limit token buckets (agent-service/app/services/rate_limit.py).
+# It is a cache of counters, not a database: losing it only resets the buckets.
+name: legalcompass
+
+services:
+  redis:
+    image: redis:7.2-alpine
+    ports:
+      - "6379:6379"
+    # No persistence needed for rate-limit counters.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]

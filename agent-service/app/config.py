@@ -81,6 +81,22 @@ class Settings:
     worker_metrics_port: int = _int_env("WORKER_METRICS_PORT", 9100)
     log_format: str = os.getenv("LOG_FORMAT", "json").strip().lower()
 
+    # ---- AI cost control (Step 16) -------------------------------------
+    # Redis token buckets for AI requests: capacity = the per-minute figure
+    # (the burst allowed), refilled continuously at that rate.
+    redis_url: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    ai_rate_per_user_per_min: int = _int_env("AI_RATE_PER_USER_PER_MIN", 20)
+    ai_rate_per_org_per_min: int = _int_env("AI_RATE_PER_ORG_PER_MIN", 60)
+    # Estimated cost, USD per million tokens. These are ASSUMED defaults: set
+    # them to your provider's current prices for the model you use.
+    llm_price_input_per_mtok: float = float(os.getenv("LLM_PRICE_INPUT_PER_MTOK", "0.30"))
+    llm_price_output_per_mtok: float = float(os.getenv("LLM_PRICE_OUTPUT_PER_MTOK", "2.50"))
+    # Circuit breaker per model.
+    llm_breaker_failures: int = _int_env("LLM_BREAKER_FAILURES", 5)
+    llm_breaker_cooldown_seconds: float = float(os.getenv("LLM_BREAKER_COOLDOWN_SECONDS", "30"))
+    # Semantic cache for library answers: minimum cosine similarity for a hit.
+    library_cache_similarity: float = float(os.getenv("LIBRARY_CACHE_SIMILARITY", "0.95"))
+
     # Envelope encryption of raw_submissions.extracted_text (app/services/envelope.py).
     # Only the worker needs these. Generate a key with:
     #   python -c "from app.services.envelope import generate_master_key; print(generate_master_key())"
