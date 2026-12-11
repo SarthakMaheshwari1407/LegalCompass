@@ -9,7 +9,8 @@ SPRINT MODE: ON
 - Step 4b — Make vector search actually work — PR #6 — merged 2026-12-11
 - Step 5 — Test setup + FakeLLM + RLS tests + CI — PR #7 — merged 2026-12-11
 - Step 6 — Job queue: schema — PR #8 — merged 2026-12-11
-- Step 7 — Worker core + correctness tests — PR #9 — merged 2026-12-11
+- Step 7 — Worker core + correctness tests — PR #9 — merged 2026-12-11 (tag v0.1-cleanup-and-queue)
+- Step 8 — Real pipeline stages — PR #10 — merged 2026-12-11
 
 ## In progress
 - (none)
@@ -23,7 +24,8 @@ SPRINT MODE: ON
   `schema.sql` would not fail CI. Revisit when convenient.
 - Embeddings: only approved posts are embedded (seed + backfill script).
   Embedding on approval is wired up in Step 8 (embed_post job).
-- Tests: 106 pytest tests (FakeLLM, redaction, retrieval, RLS, worker).
+- Tests: 129 pytest tests (FakeLLM, redaction, retrieval, RLS, worker,
+  pipeline).
   Worker tests commit real rows and fail if other queued jobs exist
   (run `supabase db reset` first). RLS tests
   need `supabase start`; locally they skip without it, in CI they fail.
@@ -37,10 +39,15 @@ SPRINT MODE: ON
   go through raw uploads (extraction + redaction first).
 - `web/next-env.d.ts` is untracked (generated); use `npm run typecheck`
   (`next typegen && tsc --noEmit`), which CI also runs.
-- Job queue: new uploads get a queued `extract` job. The worker
-  (`python -m app.worker`, Step 7) exists, but its stage handlers are STUBS
-  until Step 8: running it marks jobs succeeded without doing the work. The
-  synchronous `/ingest/redact` path still does the real work for now.
+- Ingestion is asynchronous (Step 8): uploads return 202 and the worker
+  (`python -m app.worker`) must be running for anything to happen. The
+  synchronous `/ingest/redact` route is gone. Step 9 adds idempotent
+  uploads (`client_request_id` is in the DB, not sent yet), the status API
+  and polling.
+- Without `GEMINI_API_KEY`, embed jobs end `dead` ("no embedding
+  provider"). Step 10's dead-letter Requeue can rerun them once a key is set.
+- Pre-existing: a post linked from `raw_submissions.linked_post_id` can't
+  be deleted (FK has no `on delete` rule). Decide set null vs cascade.
 - Worker deviation from the prompt: a dead `embed_post` job does not mark
   the submission failed (the post exists; only its vector is missing).
   `client_request_id` exists in the DB but the web upload doesn't send it
@@ -48,6 +55,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 8 — Real pipeline stages (branch feat/pipeline-stages)
+- Step 9 — Async API + status in the UI (branch feat/async-ingest-api)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18

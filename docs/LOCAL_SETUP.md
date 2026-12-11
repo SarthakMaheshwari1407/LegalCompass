@@ -117,9 +117,9 @@ After approving more posts, embed them with:
 If PowerShell prints a `UnicodeEncodeError`, run
 `$env:PYTHONIOENCODING = "utf-8"` first.
 
-## 5. Run the three processes
+## 5. Run the four processes
 
-Use three terminals, each starting in the repo root.
+Use four terminals, each starting in the repo root.
 
 ```powershell
 # Terminal 1 — agent-service on :8000
@@ -138,6 +138,14 @@ npm run dev
 cd web
 npm run dev:admin
 ```
+
+```powershell
+# Terminal 4 — ingestion worker (redacts and structures uploads)
+cd agent-service
+.\.venv\Scripts\python -m app.worker
+```
+
+Without the worker, uploads are accepted but stay "processing".
 
 ## 6. Check it works
 
@@ -194,6 +202,7 @@ What the Python tests cover:
 | `tests/test_similarity_retrieval.py` | vector → lexical → recent fallback for Similar Cases | nothing |
 | `tests/test_rls.py` | what anonymous, reader, unverified org, verified org and admin can select / insert / update | local Supabase running |
 | `tests/test_worker.py` | job queue worker: 200 jobs × 8 workers, crash recovery, zombie worker, retries, shutdown | local Supabase running, no other queued jobs |
+| `tests/test_pipeline.py` | each stage handler with FakeLLM, redaction checkpoints, review and approval triggers, upload → draft end to end | local Supabase running, no other queued jobs |
 
 Useful variations:
 
@@ -227,11 +236,24 @@ cd agent-service
 
 It needs `DATABASE_URL` in `agent-service/.env` (the local database:
 `postgresql://postgres:postgres@127.0.0.1:54322/postgres`). It claims jobs
-from `ingestion_jobs` and runs their stages. Until Step 8 the stages are
-stubs: they move a job through extract → redact → structure → embed_post
-without doing the work, and the worker logs a warning saying so. Tuning:
-`WORKER_CONCURRENCY`, `WORKER_LEASE_SECONDS`, `WORKER_HEARTBEAT_SECONDS`
+from `ingestion_jobs` and runs their stages:
+
+- **extract**: download the upload, extract its text;
+- **redact**: LLM redaction, at most `REDACTION_CONCURRENCY` (default 3)
+  chunks at a time, each chunk checkpointed so a retry only redoes the
+  missing ones;
+- **structure**: turn the cleared text into a *draft* post for the org to
+  review;
+- **embed_post**: runs when an admin approves a post.
+
+A risky or long document stops after redact (`waiting_review`) until an admin
+clears it in `/ingestion-queue`. Embedding needs `GEMINI_API_KEY`; without it
+embed jobs end as `dead` with a clear error. Tuning: `WORKER_CONCURRENCY`,
+`WORKER_LEASE_SECONDS`, `WORKER_HEARTBEAT_SECONDS`, `REDACTION_CONCURRENCY`
 (see `agent-service/.env.example`).
+
+To try the pipeline without spending API credit, run the worker on FakeLLM
+(see the next section).
 
 ### Running the app on FakeLLM
 
