@@ -358,7 +358,7 @@ plus `search`), every admin page (`dashboard`, `knowledge-gaps`, `library`,
 
 ## 5. Known problems
 
-> **Status:** Step 3 fixed #1, #2, #3, #8, #9, #13–#21 and the lint errors
+> **Status:** Step 3 fixed #1, #2, #3, #5, #8, #9, #13–#21 and the lint errors
 > in #24 (the in-memory store, mock fallbacks, demo cookie and unchecked
 > writes are gone; sections 2–4 above describe the code *before* Step 3).
 > Later steps fix the rest — see `docs/PROGRESS.md`.
