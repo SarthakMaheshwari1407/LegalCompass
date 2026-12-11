@@ -10,7 +10,8 @@
     "build:admin": "node scripts/admin-next.mjs build",
     "start": "next start",
     "start:admin": "node scripts/admin-next.mjs start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",
