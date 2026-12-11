@@ -36,3 +36,6 @@ web/next-env.d.ts
 
 # Redaction eval: cached model answers (scripts/eval/run_redaction_eval.py)
 agent-service/scripts/eval/.cache/
+
+# Deployment env files (deploy/*.env.example are committed)
+deploy/*.env

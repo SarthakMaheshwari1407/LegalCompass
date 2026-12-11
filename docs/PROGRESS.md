@@ -21,11 +21,18 @@ SPRINT MODE: ON
 - Step 15 — Ask the library, verified citations — PR #17 — merged 2026-12-11 (eval partial)
 - Step 16 — LLM cost control — PR #18 — merged 2026-12-11
 - Step 17 — Search at scale benchmark — PR #19 — merged 2026-12-11
+- Step 18 — One-command run + live demo — PR #20 — merged 2026-12-11
 
 ## In progress
 - (none)
 
 ## Known issues / decisions to revisit
+- Deploy (Step 18): `docker compose --profile app up -d --build` runs everything
+  locally (checked end to end). The hosted guide (docs/DEPLOY.md: one VPS +
+  Caddy + your own Supabase project) has NOT been run on a real server yet.
+  The public demo forces FakeLLM + the hashing embedder (DEMO_MODE), so Ask the
+  library answers "no reliable answer" there. The one-click admin account is
+  public on a demo; protect it with Caddy basic_auth if that matters.
 - Search at scale (Step 17, docs/SEARCH_BENCHMARKS.md): at 100k synthetic posts
   /api/search p95 is over 500 ms even at 1 rps; throughput tops out at ~4-5 rps.
   Bottleneck: Postgres CPU. `ILIKE '%q%'` on 4 columns is a sequential scan, and the posts
@@ -97,6 +104,7 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 18 — One-command run + live demo (branch chore/deploy)
+- Sprint complete (Steps 1–18). Remaining follow-ups: real-model evals for
+  Steps 13 and 15 (Gemini quota), the search fixes from Step 17, then Prompt C.
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18

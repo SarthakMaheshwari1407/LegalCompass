@@ -1,0 +1,17 @@
+# HTTPS certificates are automatic (Let's Encrypt) once both DNS names point
+# at this server.
+{$PUBLIC_DOMAIN} {
+	encode gzip
+	reverse_proxy web:3000
+}
+
+{$ADMIN_DOMAIN} {
+	encode gzip
+	# On a public demo anyone can use the one-click admin account. To keep
+	# the admin portal to yourself, uncomment and set a bcrypt hash from
+	# `docker compose -f deploy/docker-compose.prod.yml exec caddy caddy hash-password`.
+	# basic_auth {
+	# 	demo <hash>
+	# }
+	reverse_proxy web-admin:3000
+}

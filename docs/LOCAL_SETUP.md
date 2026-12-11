@@ -174,6 +174,47 @@ Then:
 - http://localhost:3001 → sign in as `admin.outlawedindia@seed.outlawedotr.local`;
   `/moderation` lists the 3 pending posts.
 
+## 7. Or: run it all in Docker (one command)
+
+After steps 2–4 (Supabase running, both env files, seed data), this builds
+and starts everything else in containers:
+
+```powershell
+docker compose --profile app up -d --build
+docker compose --profile app ps        # wait until every service says (healthy)
+```
+
+| Service | URL |
+|---|---|
+| Public portal | http://localhost:3000 |
+| Admin portal | http://localhost:3001 |
+| agent-service | http://localhost:8000/health |
+| Grafana / Prometheus | http://localhost:3003 / http://localhost:9090 |
+
+- **What runs:** the two portals, the agent-service API, the worker (its
+  own container), Redis, Prometheus and Grafana. Each one has a health
+  check.
+- **Free by default:** AI is simulated (FakeLLM). To use Gemini, start it
+  with `$env:AI_PROVIDER="gemini"` set. `$env:DEMO_MODE="true"` runs it
+  exactly like the public demo (docs/DEPLOY.md).
+- **Stop the host processes first.** The containers use the same ports as
+  the host processes from step 5. Stop with
+  `docker compose --profile app down`; plain `docker compose up -d` still
+  starts only Redis.
+- **Env files:** the containers read `agent-service/.env` and
+  `web/.env.local`, and compose replaces only the addresses that differ
+  inside Docker.
+  - Supabase is reached at `host.docker.internal`.
+  - The web server gets its own `SUPABASE_INTERNAL_URL`, while the browser
+    keeps using `127.0.0.1:54321`. The session cookie is named after the
+    browser's URL, so sign-in works across both.
+- **Stop the Docker worker before running the Python tests.** It claims
+  jobs from the same local database, and the worker tests then time out:
+  `docker compose --profile app stop worker`.
+- **Rebuild the web images after editing `web/.env.local`.** Its
+  `NEXT_PUBLIC_*` values are compiled in at build time, from a build
+  secret, so they are never stored in an image layer.
+
 ## Everyday commands
 
 | Task | Command |
