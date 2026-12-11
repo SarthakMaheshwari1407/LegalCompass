@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   web:
-    name: web — lint and type-check
+    name: web — lint, type-check and tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,6 +34,8 @@ jobs:
       # `next typegen` writes the route types and next-env.d.ts (both
       # untracked) before tsc reads them.
       - run: npm run typecheck
+      # Unit tests for plain TypeScript modules (vitest).
+      - run: npm test
 
   agent-service:
     name: agent-service — tests (unit + RLS)
