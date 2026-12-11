@@ -75,3 +75,21 @@ jobs:
       - name: Run tests (FakeLLM only — no API keys exist in CI)
         working-directory: agent-service
         run: python -m pytest -q
+
+  docker:
+    name: docker — build the production images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build agent-service (API + worker image)
+        run: docker build -t legalcompass-agent agent-service
+      - name: Build web (public portal)
+        # NEXT_PUBLIC_* values are compiled in, so the build needs some;
+        # these placeholders only prove the image builds.
+        run: |
+          printf 'NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder\n' > "$RUNNER_TEMP/web.env"
+          DOCKER_BUILDKIT=1 docker build --secret id=web_env,src="$RUNNER_TEMP/web.env" -t legalcompass-web web
+      - name: Images run as non-root users
+        run: |
+          test "$(docker run --rm --entrypoint id legalcompass-agent -un)" = app
+          test "$(docker run --rm --entrypoint id legalcompass-web -un)" = node

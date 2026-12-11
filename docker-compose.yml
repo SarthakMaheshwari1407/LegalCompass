@@ -1,16 +1,162 @@
-# Supporting services the app needs besides Supabase (which runs via
-# `npx supabase start`). Start with:
+# LegalCompass, local. Supabase itself runs via `npx supabase start`.
+#
+# Redis only (for running the app on the host, see docs/LOCAL_SETUP.md):
 #
 #   docker compose up -d
 #
-# Redis holds the AI rate-limit token buckets (agent-service/app/services/rate_limit.py).
-# It is a cache of counters, not a database: losing it only resets the buckets.
+# Everything in containers, with one command (docs/LOCAL_SETUP.md, "Run it all in Docker"):
+#
+#   docker compose --profile app up -d --build
+#
+#   public portal  http://localhost:3000     admin portal  http://localhost:3001
+#   agent-service  http://localhost:8000     Grafana       http://localhost:3003
+#   Prometheus     http://localhost:9090
+#
+# The app reads the same env files as a host run (agent-service/.env and
+# web/.env.local); the settings below only replace the addresses that differ
+# inside Docker. AI is simulated (FakeLLM) unless you start it with
+# AI_PROVIDER=gemini.
 name: legalcompass
+
+x-agent: &agent
+  build: ./agent-service
+  image: legalcompass-agent
+  profiles: [app]
+  env_file: agent-service/.env
+  environment: &agent-env
+    APP_ENV: production
+    # Inside a container 127.0.0.1 is the container; reach the host's Supabase.
+    SUPABASE_URL: http://host.docker.internal:54321
+    DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+    REDIS_URL: redis://redis:6379/0
+    AI_PROVIDER: ${AI_PROVIDER:-fake}
+    DEMO_MODE: ${DEMO_MODE:-false}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"  # Linux; Docker Desktop has it already
+  depends_on:
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+x-web: &web
+  image: legalcompass-web
+  profiles: [app]
+  env_file: web/.env.local
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  depends_on:
+    agent-api:
+      condition: service_healthy
+  restart: unless-stopped
+
+x-web-env: &web-env
+  # Server-side calls to Supabase; the browser keeps NEXT_PUBLIC_SUPABASE_URL.
+  SUPABASE_INTERNAL_URL: http://host.docker.internal:54321
+  AGENT_SERVICE_URL: http://agent-api:8000
+  PUBLIC_APP_URL: http://localhost:3000
+  ADMIN_PORTAL_URL: http://localhost:3001
 
 services:
   redis:
     image: redis:7.2-alpine
     ports:
       - "6379:6379"
-    # No persistence needed for rate-limit counters.
+    # Rate-limit counters only: no persistence needed.
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  agent-api:
+    <<: *agent
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *agent
+    # Its own long-running process: claims jobs from the Postgres queue.
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *agent-env
+      WORKER_METRICS_PORT: "9100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9100/metrics', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    # Let in-flight jobs finish (WORKER_SHUTDOWN_GRACE_SECONDS defaults to 30).
+    stop_grace_period: 40s
+
+  web:
+    <<: *web
+    build:
+      context: ./web
+      args:
+        PORTAL_MODE: public
+        NEXT_PUBLIC_DEMO_MODE: "true"
+      secrets: [web_env]
+    environment:
+      <<: *web-env
+      PORTAL_MODE: public
+    ports:
+      - "3000:3000"
+
+  web-admin:
+    <<: *web
+    image: legalcompass-web-admin
+    build:
+      context: ./web
+      args:
+        PORTAL_MODE: admin
+        NEXT_PUBLIC_DEMO_MODE: "true"
+      secrets: [web_env]
+    environment:
+      <<: *web-env
+      PORTAL_MODE: admin
+    ports:
+      - "3001:3000"
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    profiles: [app]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.docker.yml:/etc/prometheus/prometheus.yml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/healthy"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      - worker
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    profiles: [app]
+    ports:
+      - "3003:3000"
+    environment:
+      # Local only: anonymous admin access must never be exposed.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/ingestion-worker.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      prometheus:
+        condition: service_healthy
+
+secrets:
+  web_env:
+    file: ./web/.env.local

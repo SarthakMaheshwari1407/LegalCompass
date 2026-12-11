@@ -1,0 +1,9 @@
+# Never secrets; the env file reaches the build only as a build secret.
+.env
+.env.*
+!.env.example
+node_modules
+.next
+.next-admin
+*.tsbuildinfo
+next-env.d.ts

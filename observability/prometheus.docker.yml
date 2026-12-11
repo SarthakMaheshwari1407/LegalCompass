@@ -1,0 +1,10 @@
+# Prometheus config for the all-in-Docker stack (docker-compose.yml, profile
+# "app"): the worker is the compose service `worker`. For a worker running on
+# the host, observability/prometheus.yml points at host.docker.internal.
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: ingestion-worker
+    static_configs:
+      - targets: ["worker:9100"]

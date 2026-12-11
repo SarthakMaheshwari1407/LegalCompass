@@ -2,3 +2,6 @@
 agent-service/scripts/eval/redaction_dataset/** text eol=lf
 # Shell scripts must keep LF line endings to run under bash.
 *.sh text eol=lf
+# Container build files: keep LF so they behave the same on every OS.
+Dockerfile text eol=lf
+Caddyfile text eol=lf
