@@ -15,7 +15,16 @@ SPRINT MODE: ON
 - Step 10 — Admin queue page + dead-letter queue — PR #12 — merged 2026-12-11
 
 ## In progress
-- (none)
+- Step 13 — Hybrid redaction + measured accuracy — branch `feat/hybrid-redaction`,
+  PR #13 open, NOT merged (blocked).
+  - Done: detector, hybrid redact stage, dataset (50 notes), scorer, eval
+    runner, docs/REDACTION_EVAL.md with the measured part, two bug fixes
+    (Verhoeff table, literal `
+` from the model).
+  - Left: the hybrid eval run (~67 Gemini calls). BLOCKER: the Gemini key is
+    on the free tier (20 requests/day per model). Needs either a paid-tier
+    key or ~2 days of quota; the cache makes re-runs resume. Then update
+    REDACTION_EVAL.md, merge, and tag `v0.3-redaction-eval`.
 
 ## Known issues / decisions to revisit
 - Lint and tsc pass as of Step 3 (the 27 imported lint errors are fixed).
@@ -60,6 +69,7 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 13 — Hybrid redaction + measured accuracy (branch feat/hybrid-redaction)
+- Finish Step 13 when quota allows (see In progress), else Step 14 — Audit log,
+  encryption, retention (branch feat/privacy-hardening)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18

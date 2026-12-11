@@ -777,3 +777,97 @@ backlog).
    The age of the oldest due job, plus the dead count. Queue length alone
    can be large and healthy; a growing oldest-due age means jobs are
    waiting and nobody is taking them.
+
+## 2026-12-11 — Step 13: Hybrid redaction + measured accuracy
+
+**What changed:**
+- **Deterministic detector** (`app/services/pii_detector.py`): phones,
+  Aadhaar (Verhoeff checksum), PAN (holder-type letter), voter IDs, emails,
+  FIR and court case numbers, dates of birth, exact ages.
+- **Hybrid redaction:** the worker's redact stage now masks the detector's
+  hits *before* the LLM sees the text, then re-scans the LLM's output. Any
+  hit there is masked and forces manual review.
+- **Evaluation:**
+  - a seeded generator for 50 synthetic, labelled notes (439 PII spans, 367
+    must-keep spans);
+  - a span scorer that aligns original and redacted text;
+  - an eval runner (regex / llm / hybrid) that caches every model answer;
+  - `docs/REDACTION_EVAL.md`.
+- **Two bugs found by the eval**, both fixed: a wrong Verhoeff table, and
+  literal `\n` in model output.
+
+**Status: partial.** Regex is measured on all 50 notes; regex vs LLM on 33.
+Hybrid is *not measured yet*: the free-tier key allows 20 requests per day
+per model.
+
+**Concepts used:** precision / recall / F1 per category, leak rate vs
+over-redaction, check digits (Verhoeff), defence in depth (deterministic +
+probabilistic layers), sequence alignment (difflib) to score free-text
+output, evaluation caching, label-policy disagreement, "don't tune to the
+test set".
+
+**Why this design:**
+- *Deterministic first.* Identifiers with a fixed shape are found the same
+  way every time, and masking them before the call means the model never
+  receives them. It can't leak what it never saw. The re-check after the
+  call catches anything the model rewrote or reintroduced, independent of
+  how the model behaves.
+- *Checksums cut false positives.* A 12-digit number is only an Aadhaar
+  number if its Verhoeff check digit is valid, so amounts and reference
+  numbers aren't redacted as IDs. Verhoeff catches every single-digit
+  error and every adjacent swap.
+- *Labels generated, not hand-written.* The generator records each value's
+  character span as it inserts it, so the labels are exact. Seeded, so the
+  dataset is reproducible.
+- *Score the text, not a self-report.* The model returns text, so the
+  scorer aligns original and output word by word and recovers which
+  stretches became which placeholder. Its own unit tests cover punctuation,
+  wrong categories, deletions and rewording.
+- *Measure honestly.* I planted formats the regex doesn't handle ("Crime
+  No.", 3-3-4 phones) and did not add patterns after seeing them miss, so
+  the numbers stay informative. The partial run is reported as partial,
+  with the hybrid row left "not measured yet".
+
+**What the numbers said (33 notes, same for both):**
+- regex: 100% precision, 47.5% recall (it can't find names or places);
+- LLM: 100% recall with no leaks, 97.8% precision. Every "error" was a
+  policy disagreement with my labels (relationship handles; compensation
+  amounts), not a miss.
+
+The real wins were the two bugs:
+- the Verhoeff table hid about 40% of Aadhaar numbers; the single unit
+  test passed by luck;
+- 30 of 33 model answers wrote `\n` as text, which would have stored "\n"
+  instead of paragraphs for every redacted upload.
+
+**Gotcha worth remembering.** While checking that a new test catches the
+Verhoeff bug, I stashed the fix, ran the tests, and popped the stash. The
+next run still used the buggy code: Python's bytecode cache is validated by
+source mtime (in seconds) and size, the restored file was the same size and
+written within the same second, so the stale `.pyc` was trusted. Clearing
+`__pycache__` fixed it.
+
+**Alternatives considered:**
+- Microsoft Presidio or spaCy NER (heavier dependencies, weak on Indian
+  identifiers and names without custom training);
+- LLM-only (no guarantee for fixed-format IDs, and the model sees them);
+- regex-only (can't find names or places);
+- hand-labelling real notes (not allowed: partner data stays out of the
+  repo; and slower).
+
+**Likely interview questions:**
+1. *How do you know your redaction works?*
+   A labelled set and per-category precision and recall, scored by aligning
+   the redacted text with the original. Leak rate is the privacy metric,
+   over-redaction the usefulness metric. Then report what isn't measured
+   yet instead of guessing.
+2. *Why both regex and an LLM?*
+   Regex is exact and predictable for fixed formats; the LLM handles names,
+   places and context. Masking first means the model never sees the
+   structured IDs, and a deterministic re-check makes leaks independent of
+   model behaviour.
+3. *Your LLM scored 100% recall. Ship it?*
+   Not on this evidence: 33 synthetic, templated notes from one author.
+   The next step is harder cases (OCR noise, Kannada script, spelled-out
+   numbers, indirect identifiers) and agreeing the labelling policy for
+   relationships and amounts.
