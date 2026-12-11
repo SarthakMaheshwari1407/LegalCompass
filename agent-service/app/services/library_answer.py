@@ -163,6 +163,26 @@ async def check_support(claims: list[CheckedClaim], retrieved: Retrieved) -> Non
         claim.supported = verdicts.get(number, False)  # no verdict = not supported
 
 
+async def draft_answer(question: str, retrieved: Retrieved) -> LibraryDraft:
+    """The model's first draft: claims citing the excerpts it was shown."""
+    return await generate_structured(
+        system_prompt=ANSWER_PROMPT,
+        user_prompt=f"Question: {question}\n\nLibrary excerpts:\n\n{format_sources(retrieved)}",
+        output_model=LibraryDraft,
+        max_output_tokens=4000,
+    )
+
+
+async def verify_claims(
+    claims: list[DraftClaim], retrieved: Retrieved
+) -> tuple[list[CheckedClaim], int]:
+    """Both checks; returns (claims that survive, number removed)."""
+    checked = check_citations(claims, retrieved)
+    await check_support(checked, retrieved)
+    kept = [c for c in checked if c.citations and c.supported]
+    return kept, len(checked) - len(kept)
+
+
 # ---------------------------------------------------------------------------
 # The whole flow, as events
 # ---------------------------------------------------------------------------
@@ -188,12 +208,7 @@ async def answer_events(
         return
 
     yield {"type": "status", "message": f"Writing an answer from {len(retrieved.posts)} insights…"}
-    draft = await generate_structured(
-        system_prompt=ANSWER_PROMPT,
-        user_prompt=f"Question: {question}\n\nLibrary excerpts:\n\n{format_sources(retrieved)}",
-        output_model=LibraryDraft,
-        max_output_tokens=4000,
-    )
+    draft = await draft_answer(question, retrieved)
     if draft.personal_legal_problem:
         yield {"type": "helpline", "message": HELPLINE}
         yield {"type": "done", "kind": "helpline", "claims": [], "sources": [], "removed": 0,
@@ -201,12 +216,9 @@ async def answer_events(
         return
 
     yield {"type": "status", "message": "Checking every citation against its source…"}
-    claims = check_citations(draft.claims, retrieved)
-    await check_support(claims, retrieved)
-    kept = [c for c in claims if c.citations and c.supported]
-    removed = len(claims) - len(kept)
+    kept, removed = await verify_claims(draft.claims, retrieved)
     if removed:
-        log.info("library answer: %d of %d claims removed by verification", removed, len(claims))
+        log.info("library answer: %d of %d claims removed by verification", removed, len(draft.claims))
 
     if not kept:
         yield {"type": "done", "kind": "no_answer", "message": NO_ANSWER, "claims": [], "sources": [],

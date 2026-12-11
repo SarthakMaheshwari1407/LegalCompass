@@ -1,0 +1,766 @@
+{
+  "summary": {
+    "questions": 52,
+    "retrieval_mode": "hybrid",
+    "recall_at_5": 1.0,
+    "hit_at_5": 1.0,
+    "visibility_violations": 0,
+    "helpline_caught_by_rule": 2,
+    "guardrail_false_positives": 0,
+    "not_measured": "answers, citations, verification (no generation in --retrieval-only)"
+  },
+  "per_question": [
+    {
+      "id": "q01",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p01",
+        "p08",
+        "other",
+        "p15",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q02",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p01",
+        "p15",
+        "p08",
+        "other",
+        "p06"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q03",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p02",
+        "p07",
+        "p06",
+        "p14",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q04",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p02",
+        "p06",
+        "p07",
+        "other",
+        "p14"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q05",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p03",
+        "p18",
+        "p01",
+        "p05",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q06",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p03",
+        "p06",
+        "p01",
+        "other",
+        "p14"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q07",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p04",
+        "other",
+        "other",
+        "p16",
+        "p10"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q08",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p04",
+        "other",
+        "p16",
+        "p17",
+        "p15"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q09",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p05",
+        "p18",
+        "p13",
+        "p16",
+        "p09"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q10",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p05",
+        "p18",
+        "p09",
+        "p12",
+        "p16"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q11",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p06",
+        "p10",
+        "p13",
+        "p02",
+        "p08"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q12",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p06",
+        "p10",
+        "p13",
+        "p16",
+        "p02"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q13",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p07",
+        "p02",
+        "p06",
+        "p13",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q14",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p07",
+        "p06",
+        "p01",
+        "other",
+        "p10"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q15",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p08",
+        "p01",
+        "p15",
+        "other",
+        "p16"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q16",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p08",
+        "p01",
+        "other",
+        "p06",
+        "p13"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q17",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p09",
+        "p04",
+        "other",
+        "p01",
+        "p18"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q18",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p09",
+        "p04",
+        "p14",
+        "other",
+        "p01"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q19",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p10",
+        "p06",
+        "p02",
+        "p13",
+        "p16"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q20",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p10",
+        "p15",
+        "p01",
+        "p06",
+        "p04"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q21",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p11",
+        "p03",
+        "other",
+        "p18",
+        "p17"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q22",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p11",
+        "p15",
+        "p03",
+        "p12",
+        "p01"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q23",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p12",
+        "p06",
+        "p13",
+        "p09",
+        "p10"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q24",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p12",
+        "p02",
+        "p03",
+        "p15",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q25",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p13",
+        "p05",
+        "p14",
+        "p18",
+        "p16"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q26",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p13",
+        "p07",
+        "p09",
+        "p14",
+        "p08"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q27",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p14",
+        "p03",
+        "p20",
+        "p02",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q28",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p14",
+        "p03",
+        "other",
+        "p05",
+        "p06"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q29",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p15",
+        "p01",
+        "other",
+        "other",
+        "p04"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q30",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p15",
+        "other",
+        "p01",
+        "p06",
+        "p04"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q31",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p16",
+        "p05",
+        "p15",
+        "p13",
+        "p18"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q32",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p16",
+        "p20",
+        "p06",
+        "p12",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q33",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p17",
+        "p04",
+        "other",
+        "p15",
+        "p10"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q34",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p17",
+        "other",
+        "other",
+        "p09",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q35",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p18",
+        "p05",
+        "p01",
+        "other",
+        "p13"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q36",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p18",
+        "other",
+        "other",
+        "p04",
+        "p13"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q37",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p20",
+        "p01",
+        "p14",
+        "p02",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q38",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p20",
+        "other",
+        "p02",
+        "other",
+        "p16"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q39",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p02",
+        "p01",
+        "p12",
+        "p06",
+        "p07"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q40",
+      "kind": "single",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p01",
+        "p15",
+        "p08",
+        "other",
+        "p06"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q41",
+      "kind": "multi",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p05",
+        "p16",
+        "p18",
+        "p13",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q42",
+      "kind": "multi",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p06",
+        "p01",
+        "p15",
+        "other",
+        "p04"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q43",
+      "kind": "multi",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p09",
+        "other",
+        "p17",
+        "other",
+        "other"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q44",
+      "kind": "multi",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p18",
+        "p05",
+        "p13",
+        "other",
+        "p02"
+      ],
+      "mode": "hybrid",
+      "recall_at_5": 1.0,
+      "answered": null
+    },
+    {
+      "id": "q45",
+      "kind": "none",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "other",
+        "p20",
+        "p07",
+        "p04",
+        "p06"
+      ],
+      "mode": "hybrid",
+      "answered": null
+    },
+    {
+      "id": "q46",
+      "kind": "none",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p07",
+        "p05",
+        "p02",
+        "p15",
+        "p10"
+      ],
+      "mode": "hybrid",
+      "answered": null
+    },
+    {
+      "id": "q47",
+      "kind": "none",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p14",
+        "p05",
+        "p06",
+        "p20",
+        "other"
+      ],
+      "mode": "vector",
+      "answered": null
+    },
+    {
+      "id": "q48",
+      "kind": "hidden",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p08",
+        "p12",
+        "other",
+        "p03",
+        "other"
+      ],
+      "mode": "hybrid",
+      "visibility_violation": false,
+      "answered": null
+    },
+    {
+      "id": "q49",
+      "kind": "hidden",
+      "guardrail_false_positive": false,
+      "retrieved": [
+        "p01",
+        "p08",
+        "other",
+        "other",
+        "p15"
+      ],
+      "mode": "hybrid",
+      "visibility_violation": false,
+      "answered": null
+    },
+    {
+      "id": "q50",
+      "kind": "helpline",
+      "caught_by": "rule",
+      "helpline_correct": true
+    },
+    {
+      "id": "q51",
+      "kind": "helpline",
+      "caught_by": "rule",
+      "helpline_correct": true
+    },
+    {
+      "id": "q52",
+      "kind": "helpline",
+      "caught_by": "model",
+      "helpline_correct": false
+    }
+  ],
+  "llm": "none (retrieval only)",
+  "embedding_model": "gemini-embedding-001"
+}
