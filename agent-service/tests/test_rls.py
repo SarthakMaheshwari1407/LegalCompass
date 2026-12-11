@@ -856,3 +856,171 @@ def test_queue_stats_count_and_measure_the_backlog(world):
 
     world.act_as(None)
     assert world.is_denied("select * from ingestion_queue_stats")
+
+
+# ---------------------------------------------------------------------------
+# Step 14: audit log, encrypted extracted text
+# ---------------------------------------------------------------------------
+
+
+def audit_rows(world: World) -> list[dict]:
+    from psycopg.rows import dict_row
+
+    from app.services.audit import CHAIN_QUERY
+
+    world.act_as("service")
+    with world.conn.cursor(row_factory=dict_row) as cursor:
+        return cursor.execute(CHAIN_QUERY).fetchall()
+
+
+def events_for(world: World, target_id) -> list[tuple]:
+    world.act_as("service")
+    return world.conn.execute(
+        "select action, actor_id from audit_events where target_id = %s order by id",
+        [str(target_id)],
+    ).fetchall()
+
+
+def test_the_audit_chain_verifies(world):
+    from app.services.audit import verify_chain
+
+    world.act_as("service")
+    for i in range(3):
+        world.conn.execute("select audit_append('test.event', 'thing', %s)", [str(i)])
+
+    rows = audit_rows(world)
+    assert len(rows) >= 3
+    assert verify_chain(rows) == []
+
+
+def test_reviewing_moderating_and_verifying_are_audited(world):
+    submission = world.ids["submission_a"]
+    world.act_as("service")
+    world.conn.execute(
+        "update raw_submissions set redaction_status = 'needs_manual_review' where id = %s",
+        [submission],
+    )
+
+    world.act_as("admin")
+    world.rowcount("update raw_submissions set redaction_status = 'cleared' where id = %s", [submission])
+    world.rowcount("update posts set status = 'approved' where id = %s", [world.ids["draft_a"]])
+    world.rowcount("update organizations set verified = true where id = %s", [world.ids["org_new"]])
+    world.conn.execute("select record_submission_view(%s)", [submission])
+
+    admin = world.ids["admin"]
+    assert events_for(world, submission) == [("redaction.approved", admin), ("submission.viewed", admin)]
+    assert events_for(world, world.ids["draft_a"]) == [("post.approved", admin)]
+    assert events_for(world, world.ids["org_new"]) == [("organization.verified", admin)]
+
+
+def test_rejections_record_the_reason(world):
+    submission = world.ids["submission_b"]
+    world.act_as("service")
+    world.conn.execute(
+        "update raw_submissions set redaction_status = 'needs_manual_review' where id = %s",
+        [submission],
+    )
+    world.act_as("admin")
+    world.rowcount(
+        "update raw_submissions set redaction_status = 'failed', redaction_error = 'Names remain' where id = %s",
+        [submission],
+    )
+
+    world.act_as("service")
+    details = world.scalar(
+        "select details from audit_events where target_id = %s and action = 'redaction.rejected'",
+        [str(submission)],
+    )
+    assert details == {"reason": "Names remain"}
+
+
+def test_a_requeue_is_audited(world):
+    job_id = kill_job(world, "submission_a")
+    world.act_as("admin")
+    world.scalar("select requeue_ingestion_job(%s)", [job_id])
+
+    assert events_for(world, job_id) == [("job.requeued", world.ids["admin"])]
+
+
+@pytest.mark.parametrize(
+    "sql",
+    ["update audit_events set action = 'x'", "delete from audit_events", "truncate audit_events"],
+)
+def test_the_audit_log_refuses_changes_even_from_a_superuser(world, sql):
+    world.act_as("service")
+    world.conn.execute("select audit_append('test.event', 'thing', '1')")
+    world.conn.execute("reset role")  # postgres, the most privileged role here
+
+    assert world.is_denied(sql)
+
+
+def test_editing_a_past_event_is_detected(world):
+    from app.services.audit import verify_chain
+
+    world.act_as("service")
+    for i in range(3):
+        world.conn.execute("select audit_append('test.event', 'thing', %s)", [str(i)])
+    middle = audit_rows(world)[-2]["id"]
+
+    # An attacker with superuser rights switches the triggers off and edits a row.
+    world.conn.execute("set local session_replication_role = replica")
+    world.conn.execute("update audit_events set details = '{\"forged\": true}' where id = %s", [middle])
+    world.conn.execute("set local session_replication_role = origin")
+
+    problems = verify_chain(audit_rows(world))
+    assert [(p.id, "changed" in p.reason) for p in problems] == [(middle, True)]
+
+
+def test_deleting_a_past_event_is_detected(world):
+    from app.services.audit import verify_chain
+
+    world.act_as("service")
+    for i in range(3):
+        world.conn.execute("select audit_append('test.event', 'thing', %s)", [str(i)])
+    rows = audit_rows(world)
+    middle, after = rows[-2]["id"], rows[-1]["id"]
+
+    world.conn.execute("set local session_replication_role = replica")
+    world.conn.execute("delete from audit_events where id = %s", [middle])
+    world.conn.execute("set local session_replication_role = origin")
+
+    problems = verify_chain(audit_rows(world))
+    assert [p.id for p in problems] == [after]  # the row after the gap no longer links
+
+
+@pytest.mark.parametrize("who", [None, "reader", "org_a"])
+def test_only_admins_read_the_audit_log(world, who):
+    world.act_as("service")
+    world.conn.execute("select audit_append('test.event', 'thing', '1')")
+    world.act_as(who)
+
+    assert world.scalar("select count(*) from audit_events") == 0  # RLS hides every row
+    assert world.is_denied(
+        "insert into audit_events (action, target_type, prev_hash, hash) values ('x', 'y', '', '')"
+    )
+    assert world.is_denied("select audit_append('forged.event', 'thing', '1')")
+
+
+def test_admins_read_the_audit_log(world):
+    world.act_as("service")
+    world.conn.execute("select audit_append('test.event', 'thing', '1')")
+    world.act_as("admin")
+
+    assert world.scalar("select count(*) from audit_events") >= 1
+
+
+def test_only_admins_can_log_a_submission_view(world):
+    world.act_as("org_a")
+
+    assert world.is_denied("select record_submission_view(%s)", [world.ids["submission_a"]])
+
+
+def test_plaintext_extracted_text_is_refused(world):
+    world.act_as("service")
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with world.conn.transaction():
+            world.conn.execute(
+                "update raw_submissions set extracted_text = 'Ramesh, 98450 12345' where id = %s",
+                [world.ids["submission_a"]],
+            )
