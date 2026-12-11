@@ -31,14 +31,14 @@ from app.worker.errors import backoff_seconds, describe, is_retryable
 
 log = logging.getLogger(__name__)
 
-Stage = Literal["extract", "redact", "structure", "embed_post"]
+Stage = Literal["extract", "redact", "structure", "embed_post", "retention_sweep"]
 ResultWriter = Callable[[AsyncConnection], Awaitable[None]]
 
 
 @dataclass(frozen=True)
 class Job:
     id: int
-    # None only for embed_post jobs, which belong to a post
+    # None for embed_post jobs (they belong to a post) and the retention sweep
     submission_id: UUID | None
     post_id: UUID | None
     stage: Stage
@@ -84,8 +84,9 @@ set status = 'running',
     attempts = attempts + 1
 where id = (
     select id from ingestion_jobs
-    where (status = 'queued' and run_after <= now())
-       or (status = 'running' and lease_until < now())  -- owner crashed or hung
+    where ((status = 'queued' and run_after <= now())
+           or (status = 'running' and lease_until < now()))  -- owner crashed or hung
+      and stage = any(%(stages)s::job_stage[])
     order by run_after, id
     limit 1
     for update skip locked
@@ -96,17 +97,20 @@ returning id, submission_id, post_id, stage::text as stage, attempts, max_attemp
 
 
 async def claim_job(
-    pool: AsyncConnectionPool, worker_id: str, lease_seconds: float
+    pool: AsyncConnectionPool, worker_id: str, lease_seconds: float, stages: list[str]
 ) -> Job | None:
-    """Take the next due job, or None if there is nothing to do.
+    """Take the next due job of one of `stages`, or None if there is nothing to do.
 
     One statement, so it is atomic on its own. SKIP LOCKED lets many workers
     run this at once: each skips rows another worker is in the middle of
-    claiming instead of waiting for them.
+    claiming instead of waiting for them. A worker only claims stages it has
+    a handler for, so specialised workers (say, one only for embeddings) can
+    share the queue.
     """
     async with pool.connection() as conn:
         cursor = await conn.execute(
-            CLAIM_SQL, {"worker_id": worker_id, "lease_seconds": lease_seconds}
+            CLAIM_SQL,
+            {"worker_id": worker_id, "lease_seconds": lease_seconds, "stages": stages},
         )
         row = await cursor.fetchone()
     return Job(**row) if row else None
@@ -246,3 +250,20 @@ async def release_job(pool: AsyncConnectionPool, job: Job) -> bool:
             job.fence,
         )
     return cursor.rowcount == 1
+
+
+async def ensure_retention_sweep(pool: AsyncConnectionPool) -> None:
+    """Queue a retention sweep unless one is already waiting or running.
+
+    Each sweep queues the next one when it finishes; this covers a fresh
+    database, or a sweep that died. Safe to call from every worker at startup.
+    """
+    async with pool.connection() as conn:
+        await conn.execute(
+            """insert into ingestion_jobs (stage)
+               select 'retention_sweep'
+               where not exists (
+                   select 1 from ingestion_jobs
+                   where stage = 'retention_sweep' and status in ('queued', 'running'))
+               on conflict do nothing"""
+        )

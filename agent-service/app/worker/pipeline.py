@@ -30,6 +30,7 @@ from app.clients.supabase_client import get_supabase_admin_client
 from app.config import settings
 from app.schemas.response_schemas import RedactionChunkResult
 from app.services.embeddings import build_embedding_source
+from app.services.envelope import decrypt_text, encrypt_text, is_encrypted
 from app.services.file_extraction import extract_text
 from app.services.redaction import chunk_text, redact_chunk_hybrid, summarise
 from app.services.structuring import structure_insight
@@ -39,6 +40,7 @@ from app.worker.jobs import Handler, Job, Stage, StageOutcome
 log = logging.getLogger(__name__)
 
 Downloader = Callable[[str], Awaitable[bytes]]
+Remover = Callable[[list[str]], Awaitable[None]]
 Embedder = Callable[[str], Awaitable[list[float]]]
 
 
@@ -46,6 +48,17 @@ async def download_from_storage(storage_path: str) -> bytes:
     """The raw upload, from the private bucket (service-role client)."""
     bucket = get_supabase_admin_client().storage.from_(settings.storage_bucket)
     return await asyncio.to_thread(bucket.download, storage_path)
+
+
+async def remove_from_storage(storage_paths: list[str]) -> None:
+    """Delete raw uploads. Removing a file that is already gone is not an error,
+    so a retried sweep can safely remove the same paths again."""
+    bucket = get_supabase_admin_client().storage.from_(settings.storage_bucket)
+    await asyncio.to_thread(bucket.remove, storage_paths)
+
+
+# Submissions purged per sweep; a full batch makes the next sweep run at once.
+RETENTION_BATCH = 100
 
 
 async def embed_document(text: str) -> list[float]:
@@ -69,10 +82,12 @@ class Pipeline:
         pool: AsyncConnectionPool,
         *,
         download: Downloader = download_from_storage,
+        remove: Remover = remove_from_storage,
         embed: Embedder = embed_document,
     ):
         self.pool = pool
         self.download = download
+        self.remove = remove
         self.embed = embed
 
     def handlers(self) -> dict[Stage, Handler]:
@@ -81,6 +96,7 @@ class Pipeline:
             "redact": self.redact,
             "structure": self.structure,
             "embed_post": self.embed_post,
+            "retention_sweep": self.retention_sweep,
         }
 
     # ----- helpers -------------------------------------------------------
@@ -119,10 +135,14 @@ class Pipeline:
                 f"{settings.max_upload_chars:,} limit. Split the document and upload it in parts."
             )
 
+        # Encrypted before it leaves this process: the database only ever
+        # stores the envelope (a CHECK constraint refuses plaintext).
+        encrypted = encrypt_text(text, str(job.submission_id))
+
         async def write(conn: AsyncConnection) -> None:
             await conn.execute(
                 "update raw_submissions set extracted_text = %s where id = %s",
-                [text, job.submission_id],
+                [encrypted, job.submission_id],
             )
 
         return StageOutcome(write=write, next_stage="redact")
@@ -133,8 +153,14 @@ class Pipeline:
         row = await self._submission(job, "extracted_text")
         if not row["extracted_text"]:
             raise PermanentJobError("There is no extracted text to redact.")
+        # Rows from before encryption was added are still plaintext.
+        text = (
+            decrypt_text(row["extracted_text"], str(job.submission_id))
+            if is_encrypted(row["extracted_text"])
+            else row["extracted_text"]
+        )
 
-        chunks = chunk_text(row["extracted_text"], settings.redaction_chunk_chars)
+        chunks = chunk_text(text, settings.redaction_chunk_chars)
         hashes = [chunk_hash(c) for c in chunks]
         results: list[RedactionChunkResult | None] = [None] * len(chunks)
 
@@ -286,6 +312,52 @@ class Pipeline:
             await conn.execute(
                 "update posts set embedding = %s::vector where id = %s",
                 [vector_literal(vector), job.post_id],
+            )
+
+        return StageOutcome(write=write)
+
+    # ----- retention_sweep -----------------------------------------------
+
+    async def retention_sweep(self, job: Job) -> StageOutcome:
+        """Purge raw material RETENTION_DAYS after a submission was cleared.
+
+        Removes the uploaded file and wipes extracted_text; the redacted text
+        and report stay (they are what the organisation and admins work with).
+        Each purge writes an audit event. Then queues the next sweep.
+        """
+        due = await self._all(
+            """select id, storage_path from raw_submissions
+               where redaction_status = 'cleared' and purged_at is null
+                 and cleared_at < now() - make_interval(days => %s)
+               order by cleared_at
+               limit %s""",
+            [settings.retention_days, RETENTION_BATCH],
+        )
+        if due:
+            # Files first, outside the transaction: if this run fails after
+            # this point, the next one removes the same paths again, harmlessly.
+            await self.remove([row["storage_path"] for row in due])
+            log.info("retention: purging %d submission(s)", len(due))
+
+        # A full batch probably means more are waiting: sweep again at once.
+        next_in = 0 if len(due) == RETENTION_BATCH else settings.retention_sweep_seconds
+
+        async def write(conn: AsyncConnection) -> None:
+            for row in due:
+                await conn.execute(
+                    """update raw_submissions set extracted_text = null, purged_at = now()
+                       where id = %s and purged_at is null""",
+                    [row["id"]],
+                )
+                await conn.execute(
+                    "select audit_append('submission.retention_purged', 'raw_submission', %s, %s)",
+                    [str(row["id"]), Jsonb({"retention_days": settings.retention_days})],
+                )
+            await conn.execute(
+                """insert into ingestion_jobs (stage, run_after)
+                   values ('retention_sweep', now() + make_interval(secs => %s))
+                   on conflict do nothing""",
+                [next_in],
             )
 
         return StageOutcome(write=write)

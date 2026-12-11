@@ -125,7 +125,7 @@ async def test_200_jobs_8_workers_each_succeeds_exactly_once(seed, pool):
 async def test_crashed_workers_job_is_reclaimed_after_its_lease(seed, pool):
     [submission] = seed.submissions(1)
     # "Worker A" claims with a short lease and then dies: it never completes.
-    crashed = await claim_job(pool, "worker-a", lease_seconds=0.3)
+    crashed = await claim_job(pool, "worker-a", lease_seconds=0.3, stages=["extract"])
     assert crashed is not None and crashed.submission_id == submission
 
     async def handler(job: Job) -> StageOutcome:

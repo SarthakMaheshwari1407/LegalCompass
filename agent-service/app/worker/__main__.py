@@ -8,7 +8,9 @@ import signal
 import sys
 
 from app.config import settings
+from app.services.envelope import EnvelopeError, encrypt_text
 from app.worker.db import create_pool
+from app.worker.jobs import ensure_retention_sweep
 from app.worker.pipeline import Pipeline
 from app.worker.runner import Worker, WorkerConfig
 
@@ -30,6 +32,7 @@ async def _run(database_url: str) -> None:
     config = WorkerConfig.from_settings()
     # Each slot uses one connection at a time, plus one for its heartbeat.
     async with create_pool(database_url, max_size=config.concurrency * 2) as pool:
+        await ensure_retention_sweep(pool)
         worker = Worker(pool, handlers=Pipeline(pool).handlers(), config=config)
         _install_signal_handlers(worker)
         await worker.run()
@@ -41,6 +44,11 @@ def main() -> int:
     )
     if not settings.database_url:
         log.error("DATABASE_URL is not set. Add it to agent-service/.env (see .env.example).")
+        return 1
+    try:
+        encrypt_text("startup check", "startup")  # fail now, not on the first upload
+    except EnvelopeError as exc:
+        log.error("%s See agent-service/.env.example.", exc)
         return 1
     if sys.platform == "win32":
         # psycopg's async mode can't use Windows' default Proactor event loop.
