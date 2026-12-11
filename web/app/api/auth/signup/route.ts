@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 const signupSchema = z.object({
   displayName: z.string().trim().min(2).max(100),
@@ -27,34 +27,6 @@ export async function POST(request: Request) {
 
   const { displayName, email, password, mode } = parsed.data;
   const isOrg = mode === "organization";
-  const userRole = isOrg ? "org" : "individual";
-
-  if (!hasSupabasePublicEnv()) {
-    const userId = "usr-" + email.toLowerCase().replace(/[^a-z0-9]/g, "-");
-    const response = NextResponse.json({
-      ok: true,
-      demo: true,
-      role: userRole,
-      userId,
-    });
-
-    response.cookies.set({
-      name: "otr_session",
-      value: JSON.stringify({
-        id: userId,
-        email: email.toLowerCase(),
-        name: displayName,
-        role: userRole,
-        verified: !isOrg, // readers are ready immediately; orgs proceed to verification
-      }),
-      path: "/",
-      httpOnly: false,
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
-    return response;
-  }
 
   try {
     const supabase = await createClient();
@@ -73,13 +45,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
-    if (data.user) {
-      await supabase.from("profiles").upsert({
-        id: data.user.id,
-        display_name: displayName,
-        role: userRole,
-      });
-    }
+    // The on_auth_user_created trigger creates the profile as `individual`
+    // with this display name. An organization becomes `org` only when an
+    // admin approves its verification request — the client never picks its
+    // own role.
 
     return NextResponse.json({
       ok: true,
