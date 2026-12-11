@@ -193,6 +193,7 @@ What the Python tests cover:
 | `tests/test_redaction.py` | `chunk_text` and how chunk risk levels decide cleared vs manual review | nothing |
 | `tests/test_similarity_retrieval.py` | vector → lexical → recent fallback for Similar Cases | nothing |
 | `tests/test_rls.py` | what anonymous, reader, unverified org, verified org and admin can select / insert / update | local Supabase running |
+| `tests/test_worker.py` | job queue worker: 200 jobs × 8 workers, crash recovery, zombie worker, retries, shutdown | local Supabase running, no other queued jobs |
 
 Useful variations:
 
@@ -211,6 +212,26 @@ posts inside one transaction and rolls it back. They connect to
 `postgresql://postgres:postgres@127.0.0.1:54322/postgres` (override with
 `RLS_DATABASE_URL`). If Supabase is not running they are *skipped*; in CI,
 `REQUIRE_DB_TESTS=1` makes that a failure instead.
+
+The worker tests commit real rows (workers use their own connections), so
+each test creates its own org and deletes it afterwards. They refuse to run
+if the database already has queued jobs from other data, because their fake
+handlers would process them: run `npx supabase@latest db reset` first.
+
+### Running the ingestion worker
+
+```powershell
+cd agent-service
+.\.venv\Scripts\python -m app.worker     # Ctrl+C stops it gracefully
+```
+
+It needs `DATABASE_URL` in `agent-service/.env` (the local database:
+`postgresql://postgres:postgres@127.0.0.1:54322/postgres`). It claims jobs
+from `ingestion_jobs` and runs their stages. Until Step 8 the stages are
+stubs: they move a job through extract → redact → structure → embed_post
+without doing the work, and the worker logs a warning saying so. Tuning:
+`WORKER_CONCURRENCY`, `WORKER_LEASE_SECONDS`, `WORKER_HEARTBEAT_SECONDS`
+(see `agent-service/.env.example`).
 
 ### Running the app on FakeLLM
 

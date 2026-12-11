@@ -98,12 +98,14 @@ async def test_failure_rate_is_repeatable_with_a_seed():
 
 
 async def test_latency_is_applied():
-    reset_fake_llm(FakeLLMConfig(latency_seconds=0.05))
+    reset_fake_llm(FakeLLMConfig(latency_seconds=0.2))
 
     started = time.perf_counter()
     await ai_client.generate_text(system_prompt="s", user_prompt="u", max_output_tokens=1)
 
-    assert time.perf_counter() - started >= 0.05
+    # asyncio may fire a timer up to one clock tick early (~16ms on Windows),
+    # so allow a little slack rather than asserting the exact delay.
+    assert time.perf_counter() - started >= 0.15
 
 
 def test_config_from_env(monkeypatch):

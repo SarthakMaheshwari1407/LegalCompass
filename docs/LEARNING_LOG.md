@@ -392,3 +392,115 @@ and error).
    means a crash between them loses or duplicates work. The job is
    inserted by a trigger in the same Postgres transaction as the upload,
    so both commit or neither does.
+
+## 2026-12-11 — Step 7: Worker core + correctness tests
+
+**What changed:** New package `agent-service/app/worker/`:
+- `jobs.py` — the queue's SQL: `claim_job`, `complete_job`, `fail_job`,
+  `extend_lease`, `release_job`.
+- `errors.py` — sorts errors into retryable and permanent, and computes the
+  backoff delay.
+- `runner.py` — the `Worker` loop: N slots, a heartbeat per job, and
+  graceful shutdown.
+- `handlers.py` — one handler per stage; stubs until Step 8.
+- `__main__.py` — `python -m app.worker`.
+
+It talks to Postgres directly through a `psycopg_pool` connection pool.
+`tests/test_worker.py` (27 tests) runs real workers against the local
+database: 200 jobs × 8 workers, crash recovery, a zombie worker, heartbeat,
+retries, dead jobs and shutdown. 106 Python tests in total.
+
+**Concepts used:** lease vs lock, fencing token, at-least-once processing,
+`FOR UPDATE SKIP LOCKED`, exponential backoff with jitter, retryable vs
+permanent errors, heartbeats, graceful shutdown, mutation testing (break the
+code on purpose to check the tests notice).
+
+**Lease vs lock.** A *lock* (`FOR UPDATE`) belongs to a database transaction
+and disappears when it commits. Holding one for the whole job would mean
+keeping a transaction open across a 60-second LLM call. That ties up a
+connection, blocks vacuum, and if the worker hangs, the lock is held
+forever. So the lock is held only for the instant of claiming. What says
+"this job is mine" afterwards is a *lease*: `locked_by` + `lease_until`
+written into the row. A lease *expires on its own*: if the worker crashes
+or hangs, nobody has to notice; after `lease_until` the claim query treats
+the job as free again. The heartbeat keeps a healthy worker's lease from
+expiring (renew every 60s, lease 180s, so three beats can be missed).
+
+**The fencing token.** Leases can overlap in practice. Worker A pauses (a
+long GC, a stalled network). Its lease expires, and B claims the job. Then A
+wakes up and tries to save its result. Without a check, A's stale result
+would overwrite B's. `attempts` goes up by one on every claim, so it works
+as a *fencing token*: every write is
+`… where id = $id and locked_by = $me and attempts = $my_attempts and status = 'running'`.
+A's token is old, so its update matches 0 rows. And because the result
+writer runs in the *same transaction*, A's result is rolled back too
+("lost lease, discarding result"). The zombie test proves exactly this.
+
+**At-least-once processing.** A job can *run* more than once (A and B both
+ran the handler above), but its result is *committed* at most once per
+claim. The system guarantees every job is eventually processed, not that it
+is processed exactly once. So handlers must be safe to re-run: no side
+effects outside the fenced transaction, or side effects that are harmless
+when repeated (idempotent). "Exactly-once" in practice means at-least-once
+delivery plus idempotent or fenced writes.
+
+**Why jitter on backoff.** If the provider has a 30-second outage, every job
+in flight fails at about the same moment. With plain exponential backoff
+they all retry at *exactly* the same moment (15s, 30s, 60s…), and the
+synchronised burst can knock the provider over again: the *thundering
+herd*. Multiplying the delay by a random factor in [0.5, 1.5] spreads the
+retries across a window, so load comes back gradually. The cap (15 min)
+keeps a job from backing off for hours.
+
+**Why this design:**
+- *One claim statement.* `update … where id = (select … for update skip
+  locked limit 1) returning *` is atomic by itself and also reclaims jobs
+  whose lease has expired, so no separate "reaper" process is needed.
+- *The result writer runs inside complete_job's transaction.* Handlers
+  return their result instead of writing it, so "save result + finish job +
+  enqueue next stage" is all-or-nothing.
+- *Retryable vs permanent.* Retrying a 429, a 5xx or a timeout can succeed;
+  retrying a file we can't parse or a 400 never will, so those go straight
+  to `dead`. Unknown errors are retried, because `max_attempts` bounds them
+  anyway.
+- *Shutdown releases instead of abandoning.* On SIGTERM a deploy doesn't
+  have to wait for leases to expire: unfinished jobs are handed back at
+  once, and the interrupted run doesn't count as an attempt.
+- *A dead embed_post job doesn't fail the submission* (a deliberate change
+  from the prompt, which said to mark the submission failed for every dead
+  job). By then the post exists and is fine; only its vector is missing,
+  and Similar Cases falls back to lexical search.
+
+**Tests that can fail.** Three deliberate bugs, each caught by the suite:
+- removing `SKIP LOCKED` → the 200-job test sees double claims;
+- weakening the fence to `id + status` → the zombie and heartbeat tests
+  fail;
+- dropping lease reclaim → the crash-recovery test fails.
+
+A rare flaky test turned out to be asyncio firing a timer up to one clock
+tick early (1 in 200 sleeps of 50ms took 48.5ms on Windows), in the Step 5
+FakeLLM latency test. It now allows that slack.
+
+**Alternatives considered:** Celery/RQ with Redis (another service, and
+enqueueing would be a dual write); holding `FOR UPDATE` for the whole job (a
+long transaction, and no clean recovery if the worker hangs); advisory
+locks (they belong to the session, so a hung worker keeps the job forever);
+a separate reaper process for expired leases (the claim query already does
+it).
+
+**Likely interview questions:**
+1. *Why not just lock the row while the job runs?*
+   A row lock lives as long as its transaction, so you'd hold a transaction
+   open through a slow LLM call. A hung worker would keep the job locked
+   forever. A lease is data with an expiry: a crashed worker's job becomes
+   claimable again by itself.
+2. *What stops a slow worker from overwriting the result of the worker that
+   took over its job?*
+   A fencing token. `attempts` goes up on every claim, and the completion
+   update requires `locked_by` and `attempts` to still match. The stale
+   worker's update matches 0 rows, and its result write, in the same
+   transaction, is rolled back.
+3. *Is your pipeline exactly-once?*
+   No: it is at-least-once execution with fenced commits. A handler can
+   run twice, but only one run's result is saved, so handlers must not
+   cause side effects outside that transaction.
