@@ -23,6 +23,8 @@ export type TargetKind = "post" | "comment";
 export type ReportStatus = "open" | "resolved" | "dismissed";
 export type SubmissionSource = "session_notes" | "transcript" | "slide_deck" | "other";
 export type RedactionStatus = "processing" | "needs_manual_review" | "cleared" | "failed";
+export type JobStatus = "queued" | "running" | "succeeded" | "waiting_review" | "dead";
+export type JobStage = "extract" | "redact" | "structure" | "embed_post";
 
 type Profile = {
   id: string;
@@ -191,7 +193,26 @@ type RawSubmission = {
   /** admin who cleared the redaction in the ingestion queue */
   reviewed_by: string | null;
   reviewed_at: string | null;
+  /** one UUID per upload attempt; unique per org (idempotent uploads) */
+  client_request_id: string | null;
   created_at: string;
+};
+
+/** Written only by the service role; orgs and admins may read. */
+type IngestionJob = {
+  id: number;
+  submission_id: string;
+  post_id: string | null;
+  stage: JobStage;
+  status: JobStatus;
+  attempts: number;
+  max_attempts: number;
+  run_after: string;
+  locked_by: string | null;
+  lease_until: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 type RagChatLog = {
@@ -328,7 +349,25 @@ export type Database = {
           | "linked_post_id"
           | "reviewed_by"
           | "reviewed_at"
+          | "client_request_id"
           | "created_at"
+        >
+      >;
+      ingestion_jobs: Table<
+        IngestionJob,
+        Defaulted<
+          IngestionJob,
+          | "id"
+          | "post_id"
+          | "status"
+          | "attempts"
+          | "max_attempts"
+          | "run_after"
+          | "locked_by"
+          | "lease_until"
+          | "last_error"
+          | "created_at"
+          | "updated_at"
         >
       >;
       rag_chat_logs: Table<RagChatLog, Defaulted<RagChatLog, "id" | "user_id" | "answer" | "created_at">>;
@@ -340,7 +379,10 @@ export type Database = {
        * is what keeps unredacted material out of every client query.
        */
       raw_submissions_review: {
-        Row: Omit<RawSubmission, "storage_path" | "extracted_text">;
+        Row: Omit<
+          RawSubmission,
+          "storage_path" | "extracted_text" | "reviewed_by" | "reviewed_at" | "client_request_id"
+        >;
         Relationships: [];
       };
       /** Aggregate feedback counts. Individual ratings stay private. */
@@ -356,6 +398,14 @@ export type Database = {
       };
       knowledge_gap_summary: {
         Row: { sector: string; insight_count: number };
+        Relationships: [];
+      };
+      /** One row per submission: its most recent ingestion job. */
+      submission_progress: {
+        Row: Pick<
+          IngestionJob,
+          "submission_id" | "stage" | "status" | "attempts" | "max_attempts" | "last_error" | "run_after" | "updated_at"
+        > & { org_id: string };
         Relationships: [];
       };
     };
@@ -392,6 +442,8 @@ export type Database = {
       report_status: ReportStatus;
       submission_source: SubmissionSource;
       redaction_status: RedactionStatus;
+      job_status: JobStatus;
+      job_stage: JobStage;
     };
     CompositeTypes: Record<string, never>;
   };
