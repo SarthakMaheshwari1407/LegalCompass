@@ -32,5 +32,9 @@ export type InsightPost = {
   createdAt: string;
   usefulCount: number;
   commentCount: number;
+  /** The signed-in viewer has pinned (saved) this post. */
+  viewerPinned: boolean;
+  /** The signed-in viewer rated this post "useful". */
+  viewerMarkedUseful: boolean;
   organization: OrganizationSummary;
 };
