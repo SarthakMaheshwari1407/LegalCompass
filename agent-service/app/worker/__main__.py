@@ -7,10 +7,14 @@ import logging
 import signal
 import sys
 
+from prometheus_client import start_http_server
+
 from app.config import settings
+from app.observability import configure_logging
 from app.services.envelope import EnvelopeError, encrypt_text
 from app.worker.db import create_pool
 from app.worker.jobs import ensure_retention_sweep
+from app.worker.metrics import queue_sampler
 from app.worker.pipeline import Pipeline
 from app.worker.runner import Worker, WorkerConfig
 
@@ -35,13 +39,12 @@ async def _run(database_url: str) -> None:
         await ensure_retention_sweep(pool)
         worker = Worker(pool, handlers=Pipeline(pool).handlers(), config=config)
         _install_signal_handlers(worker)
-        await worker.run()
+        async with queue_sampler(pool):
+            await worker.run()
 
 
 def main() -> int:
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
-    )
+    configure_logging(settings.log_format)
     if not settings.database_url:
         log.error("DATABASE_URL is not set. Add it to agent-service/.env (see .env.example).")
         return 1
@@ -50,6 +53,10 @@ def main() -> int:
     except EnvelopeError as exc:
         log.error("%s See agent-service/.env.example.", exc)
         return 1
+    if settings.worker_metrics_port:
+        # Serves /metrics for Prometheus on its own thread.
+        start_http_server(settings.worker_metrics_port)
+        log.info("metrics on http://localhost:%d/metrics", settings.worker_metrics_port)
     if sys.platform == "win32":
         # psycopg's async mode can't use Windows' default Proactor event loop.
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())

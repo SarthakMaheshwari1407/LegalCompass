@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: ingestion-worker
+    static_configs:
+      # One target per worker process; add more ports if you run several
+      # (WORKER_METRICS_PORT=9101, …).
+      - targets: ["host.docker.internal:9100"]

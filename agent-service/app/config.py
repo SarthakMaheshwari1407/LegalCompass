@@ -77,6 +77,9 @@ class Settings:
     worker_heartbeat_seconds: float = float(os.getenv("WORKER_HEARTBEAT_SECONDS", "60"))
     worker_poll_seconds: float = float(os.getenv("WORKER_POLL_SECONDS", "1"))
     worker_shutdown_grace_seconds: float = float(os.getenv("WORKER_SHUTDOWN_GRACE_SECONDS", "30"))
+    # Prometheus /metrics on this port (0 turns it off) and log format.
+    worker_metrics_port: int = _int_env("WORKER_METRICS_PORT", 9100)
+    log_format: str = os.getenv("LOG_FORMAT", "json").strip().lower()
 
     # Envelope encryption of raw_submissions.extracted_text (app/services/envelope.py).
     # Only the worker needs these. Generate a key with:

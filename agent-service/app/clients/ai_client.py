@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from app.clients.fake_llm import get_fake_llm
 from app.config import settings
+from app.observability import LLM_CALLS, llm_outcome
 
 OutputModel = TypeVar("OutputModel", bound=BaseModel)
 
@@ -71,7 +72,7 @@ def _gemini_config(**kwargs):
     )
 
 
-async def generate_structured(
+async def _generate_structured(
     *,
     system_prompt: str,
     user_prompt: str,
@@ -136,7 +137,7 @@ async def generate_structured(
     return response.parsed_output
 
 
-async def generate_text(
+async def _generate_text(
     *,
     system_prompt: str,
     user_prompt: str,
@@ -191,7 +192,7 @@ async def generate_text(
     ).strip()
 
 
-async def stream_text(
+async def _stream_text(
     *,
     system_prompt: str,
     user_prompt: str,
@@ -246,3 +247,62 @@ async def stream_text(
     ) as stream:
         async for text in stream.text_stream:
             yield text
+
+
+# ---------------------------------------------------------------------------
+# Public entry points: the private functions above, counted in
+# llm_calls_total{outcome}. One count per request (a Gemini fallback to the
+# second model inside it is part of the same request).
+# ---------------------------------------------------------------------------
+
+
+def _count(error: BaseException | None) -> None:
+    LLM_CALLS.labels(outcome=llm_outcome(error)).inc()
+
+
+async def generate_structured(
+    *,
+    system_prompt: str,
+    user_prompt: str,
+    output_model: type[OutputModel],
+    max_output_tokens: int,
+) -> OutputModel:
+    """Generate and validate one schema-constrained response."""
+    try:
+        result = await _generate_structured(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            output_model=output_model,
+            max_output_tokens=max_output_tokens,
+        )
+    except Exception as exc:
+        _count(exc)
+        raise
+    _count(None)
+    return result
+
+
+async def generate_text(*, system_prompt: str, user_prompt: str, max_output_tokens: int) -> str:
+    try:
+        result = await _generate_text(
+            system_prompt=system_prompt, user_prompt=user_prompt, max_output_tokens=max_output_tokens
+        )
+    except Exception as exc:
+        _count(exc)
+        raise
+    _count(None)
+    return result
+
+
+async def stream_text(
+    *, system_prompt: str, user_prompt: str, max_output_tokens: int
+) -> AsyncIterator[str]:
+    try:
+        async for text in _stream_text(
+            system_prompt=system_prompt, user_prompt=user_prompt, max_output_tokens=max_output_tokens
+        ):
+            yield text
+    except Exception as exc:
+        _count(exc)
+        raise
+    _count(None)

@@ -1,0 +1,35 @@
+# Local metrics stack for the ingestion worker: Prometheus + Grafana.
+#
+#   docker compose -f observability/docker-compose.yml up -d
+#   Grafana:    http://localhost:3003  (dashboard "Ingestion worker", no login)
+#   Prometheus: http://localhost:9090
+#
+# The worker runs on the host (python -m app.worker) and serves /metrics on
+# :9100; Prometheus reaches it through host.docker.internal. Local use only:
+# Grafana's anonymous admin access below must never be exposed.
+name: legalcompass-observability
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # Linux; Docker Desktop has it already
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    ports:
+      - "3003:3000"  # 3000 and 3001 are the two Next.js portals
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/ingestion-worker.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
