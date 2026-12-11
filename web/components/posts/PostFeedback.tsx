@@ -2,7 +2,7 @@
 
 import { Bookmark, BookmarkCheck, HelpCircle, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import type { FeedbackSummary, FeedbackValue } from "@/lib/data/discussion";
 import { cn } from "@/lib/utils";
@@ -37,35 +37,19 @@ export function PostFeedback({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Sync with localStorage on mount
-  useEffect(() => {
-    try {
-      const isUsefulStored = localStorage.getItem(`otr-useful:${postId}`) === "true";
-      if (isUsefulStored && value === null) {
-        setValue("useful");
-      }
-    } catch {
-      // Ignore
-    }
-  }, [postId, value]);
-
-  // Listen to external useful changes (e.g. from PostActionBar)
-  useEffect(() => {
-    const handleUsefulChange = (event: Event) => {
-      const custom = event as CustomEvent<{ postId: string; useful: boolean }>;
-      if (custom.detail && custom.detail.postId === postId) {
-        if (custom.detail.useful) {
-          setValue("useful");
-          setSummary((s) => ({ ...s, usefulCount: s.usefulCount + 1, totalCount: s.totalCount + 1 }));
-        } else {
-          setValue((prev) => (prev === "useful" ? null : prev));
-          setSummary((s) => ({ ...s, usefulCount: Math.max(0, s.usefulCount - 1), totalCount: Math.max(0, s.totalCount - 1) }));
-        }
-      }
-    };
-    window.addEventListener("otr-useful-change", handleUsefulChange);
-    return () => window.removeEventListener("otr-useful-change", handleUsefulChange);
-  }, [postId]);
+  // Re-sync when the server sends new values (e.g. after PostActionBar
+  // changes the rating and calls router.refresh()).
+  const [prevProps, setPrevProps] = useState({ initialValue, initialSummary, initialPinned });
+  if (
+    initialValue !== prevProps.initialValue ||
+    initialSummary !== prevProps.initialSummary ||
+    initialPinned !== prevProps.initialPinned
+  ) {
+    setPrevProps({ initialValue, initialSummary, initialPinned });
+    setValue(initialValue);
+    setSummary(initialSummary);
+    setPinned(initialPinned);
+  }
 
   async function rate(next: FeedbackValue) {
     if (busy) return;
@@ -73,17 +57,8 @@ export function PostFeedback({
     setError(null);
 
     const clearing = value === next;
-    const nextVal = clearing ? null : next;
-
-    // Optimistically update
-    setValue(nextVal);
-    try {
-      localStorage.setItem(`otr-useful:${postId}`, String(nextVal === "useful"));
-    } catch {
-      // Ignore
-    }
-    window.dispatchEvent(new CustomEvent("otr-useful-change", { detail: { postId, useful: nextVal === "useful" } }));
-    window.dispatchEvent(new Event("otr:local-state"));
+    const previous = value;
+    setValue(clearing ? null : next);
 
     try {
       const response = await fetch(`/api/posts/${postId}/feedback`, {
@@ -112,6 +87,7 @@ export function PostFeedback({
       }
       router.refresh();
     } catch (caught) {
+      setValue(previous);
       setError(caught instanceof Error ? caught.message : "Your feedback could not be saved.");
     } finally {
       setBusy(false);
@@ -127,30 +103,14 @@ export function PostFeedback({
       const response = await fetch("/api/pins", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ post_id: postId }),
+        body: JSON.stringify({ post_id: postId, pinned: !pinned }),
       });
-      const payload = (await response.json()) as { ok?: boolean; is_pinned?: boolean; error?: string };
-      if (!response.ok || !payload.ok) {
+      const payload = (await response.json()) as { is_pinned?: boolean; error?: string };
+      if (!response.ok) {
         throw new Error(payload.error ?? "The pin could not be updated.");
       }
 
-      const nextPinned = Boolean(payload.is_pinned);
-      setPinned(nextPinned);
-
-      // Synchronize localStorage
-      localStorage.setItem(`otr-saved:${postId}`, String(nextPinned));
-      try {
-        const storedList = JSON.parse(localStorage.getItem("otr:pinned-posts") ?? "[]") as string[];
-        const nextList = nextPinned
-          ? Array.from(new Set([...storedList, postId]))
-          : storedList.filter((id) => id !== postId);
-        localStorage.setItem("otr:pinned-posts", JSON.stringify(nextList));
-      } catch {
-        // Ignore
-      }
-
-      window.dispatchEvent(new Event("otr-saved-change"));
-      window.dispatchEvent(new Event("otr:local-state"));
+      setPinned(Boolean(payload.is_pinned));
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The pin could not be updated.");
@@ -182,7 +142,7 @@ export function PostFeedback({
               type="button"
               className={cn("feedback-chip", isActive && "feedback-chip-active")}
               onClick={() => void rate(option.value)}
-              disabled={busy}
+              disabled={busy || !canRespond}
               aria-pressed={isActive}
             >
               <Icon size={14} className={isActive ? "fill-current" : undefined} aria-hidden="true" />
@@ -196,7 +156,7 @@ export function PostFeedback({
           type="button"
           className={cn("feedback-chip", pinned && "feedback-chip-active")}
           onClick={() => void togglePin()}
-          disabled={busy}
+          disabled={busy || !canRespond}
           aria-pressed={pinned}
         >
           {pinned ? <BookmarkCheck size={14} aria-hidden="true" /> : <Bookmark size={14} aria-hidden="true" />}
@@ -204,6 +164,9 @@ export function PostFeedback({
         </button>
       </div>
 
+      {!canRespond ? (
+        <p className="comment-signin">Rating and pinning are available to verified organizations and reviewers.</p>
+      ) : null}
       {error ? <p className="form-error" role="alert">{error}</p> : null}
     </section>
   );
