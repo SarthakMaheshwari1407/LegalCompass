@@ -201,7 +201,8 @@ type RawSubmission = {
 /** Written only by the service role; orgs and admins may read. */
 type IngestionJob = {
   id: number;
-  submission_id: string;
+  /** null only for embed_post jobs, which belong to a post */
+  submission_id: string | null;
   post_id: string | null;
   stage: JobStage;
   status: JobStatus;
@@ -358,6 +359,7 @@ export type Database = {
         Defaulted<
           IngestionJob,
           | "id"
+          | "submission_id"
           | "post_id"
           | "status"
           | "attempts"
@@ -404,8 +406,8 @@ export type Database = {
       submission_progress: {
         Row: Pick<
           IngestionJob,
-          "submission_id" | "stage" | "status" | "attempts" | "max_attempts" | "last_error" | "run_after" | "updated_at"
-        > & { org_id: string };
+          "stage" | "status" | "attempts" | "max_attempts" | "last_error" | "run_after" | "updated_at"
+        > & { submission_id: string; org_id: string };
         Relationships: [];
       };
     };
