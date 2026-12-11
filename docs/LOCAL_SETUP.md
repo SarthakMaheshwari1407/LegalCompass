@@ -263,6 +263,11 @@ The worker refuses to start without a valid master key. It claims jobs from
 - **retention_sweep**: hourly, removes raw files and extracted text
   `RETENTION_DAYS` (default 30) after clearance (see docs/PRIVACY.md).
 
+The worker logs JSON lines and serves Prometheus metrics on
+http://localhost:9100/metrics. For dashboards, run
+`docker compose -f observability/docker-compose.yml up -d` and open Grafana
+at http://localhost:3003 (see docs/OBSERVABILITY.md).
+
 Check the audit log hasn't been tampered with:
 `.\.venv\Scripts\python scriptserify_audit_chain.py`
 

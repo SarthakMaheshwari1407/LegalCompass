@@ -17,6 +17,7 @@ SPRINT MODE: ON
   (eval PARTIAL; Sarthak chose to merge now and finish the numbers later)
 - Step 14 — Audit log, encryption, retention — PR #14 — merged 2026-12-11 (tag v0.3-redaction-and-privacy)
 - Step 12 — Benchmark (simulated LLM) — PR #15 — merged 2026-12-11 (tag v0.2-pipeline)
+- Step 11 — Metrics + structured logs — PR #16 — merged 2026-12-11
 
 ## In progress
 - (none)
@@ -45,7 +46,7 @@ SPRINT MODE: ON
   `schema.sql` would not fail CI. Revisit when convenient.
 - Embeddings: only approved posts are embedded (seed + backfill script).
   Embedding on approval is wired up in Step 8 (embed_post job).
-- Tests: 213 pytest tests + 34 vitest tests.
+- Tests: 225 pytest tests + 34 vitest tests.
   Worker tests commit real rows and fail if other queued jobs exist
   (run `supabase db reset` first). RLS tests
   need `supabase start`; locally they skip without it, in CI they fail.
@@ -78,6 +79,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 11 — Metrics + structured logs (branch feat/observability)
+- Step 15 — Ask the whole library, with verified citations (branch feat/library-rag)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18

@@ -1034,3 +1034,80 @@ a burst gives a clean throughput measurement; left as a follow-up).
    of exponential backoff with jitter, but no job died and every document
    finished. Checkpoints keep each retry to just the failed chunks. Next
    step: honour Retry-After and share a token bucket across workers.
+
+## 2026-12-11 — Step 11: Metrics + structured logs
+
+**What changed:**
+- **JSON logs:** the worker logs one JSON object per line. Every line logged
+  inside a job carries `job_id`, `submission_id`/`post_id`, `stage`,
+  `attempt` and `worker_id`, and each job ends with a summary line
+  (`outcome`, `duration_ms`).
+- **Prometheus metrics** on `:9100/metrics`:
+  - `jobs_processed_total{stage,outcome}`;
+  - `job_duration_seconds{stage}` (histogram);
+  - `queue_depth{stage}`;
+  - `oldest_queued_job_age_seconds`;
+  - `llm_calls_total{outcome}`.
+- **Local stack:** `observability/docker-compose.yml` runs Prometheus and
+  Grafana, with a provisioned datasource and dashboard.
+- **Docs:** `docs/OBSERVABILITY.md`, including suggested alerts.
+- 12 new tests (225 Python in total).
+
+**Concepts used:** structured logging, correlation ids via `contextvars`,
+the RED/USE ideas (rate, errors, duration; saturation = queue age),
+counters vs gauges vs histograms, label cardinality, pull-based scraping,
+sampling vs event counting, alerting on symptoms (backlog age) rather than
+causes (queue length), provisioning as code.
+
+**Why this design:**
+- *Context variables, not passing ids around.* `run_job` sets the job's
+  fields once. asyncio copies the context into every task the job creates
+  (the handler, its chunk tasks), so a log line deep in the AI client
+  carries the job id without any code changes there.
+- *Outcomes as a label.* One counter with
+  `outcome=succeeded|waiting_review|retry|dead|lost_lease|released|error`
+  answers "how are jobs ending?" in one graph, and the label set is small
+  and fixed (low cardinality). Ids never become labels; they go in logs.
+- *Count LLM calls at the single choke point.* Wrapping `ai_client`'s three
+  public functions counts every model call from any feature.
+- *Sample the queue.* Queue depth changes because of other processes too
+  (web uploads, other workers), so the worker reads it from the database
+  every 15 s. Each worker reports the same value, so dashboards use
+  `max()`.
+- *Alert on how long the oldest due job has waited, not on queue length.*
+  A long queue that drains is fine; a due job nobody picks up is the
+  symptom that matters.
+- *Provisioned dashboards.* The datasource and dashboard are files in the
+  repo, so `docker compose up` gives everyone the same view and changes are
+  reviewed like code.
+
+**Verified on the running stack:**
+- the worker's `/metrics` showed 3 uploads × 3 stages succeeded and 6 LLM
+  calls;
+- Prometheus reported the target up with the same counts;
+- Grafana had the datasource and dashboard, and all 9 panel queries ran
+  without errors;
+- worker log lines were JSON with the job fields.
+
+**Alternatives considered:**
+- OpenTelemetry (traces, metrics and logs in one SDK, but needs a
+  collector; worth it once there are several services to trace across);
+- `python-json-logger` (a dependency for ~30 lines of formatter);
+- pushing metrics to a Pushgateway (for batch jobs; the worker is
+  long-running, so pull fits);
+- counting queue depth from job events (wrong as soon as another process
+  enqueues).
+
+**Likely interview questions:**
+1. *How do you correlate logs for one request or job across async code?*
+   Put the ids in a context variable at the entry point. asyncio copies the
+   context into tasks it spawns, and a logging formatter adds the fields to
+   every line, so no function needs an extra parameter.
+2. *Counter, gauge or histogram: which for what?*
+   Counter for things that only go up (jobs processed, LLM calls; graph
+   rate() of them); gauge for a current level (queue depth); histogram for
+   distributions (durations, read with histogram_quantile for p95).
+3. *What would you alert on for a job queue?*
+   The age of the oldest due job (the backlog symptom), any dead jobs, a
+   high share of LLM calls rate-limited or failing, and lost leases. Not
+   raw queue length.
