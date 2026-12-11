@@ -1,0 +1,113 @@
+{
+  "id": "note_17",
+  "spans": [
+    {
+      "start": 62,
+      "end": 72,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "BLR5516048"
+    },
+    {
+      "start": 108,
+      "end": 134,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#97, 3th Cross, Nehru Road"
+    },
+    {
+      "start": 162,
+      "end": 172,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "21/09/1957"
+    },
+    {
+      "start": 384,
+      "end": 396,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "656936907680"
+    },
+    {
+      "start": 458,
+      "end": 473,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91 65441 96180"
+    },
+    {
+      "start": 524,
+      "end": 542,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "Crime No. 377/2023"
+    },
+    {
+      "start": 572,
+      "end": 584,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Anitha Begum"
+    },
+    {
+      "start": 588,
+      "end": 599,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "23-year-old"
+    },
+    {
+      "start": 695,
+      "end": 706,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "90277 30012"
+    },
+    {
+      "start": 708,
+      "end": 742,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "prakash.kulkarni47@mail.example.in"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 46,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 203,
+      "end": 221,
+      "kind": "role",
+      "text": "The district judge"
+    },
+    {
+      "start": 267,
+      "end": 290,
+      "kind": "statute",
+      "text": "Section 125 of the CrPC"
+    },
+    {
+      "start": 321,
+      "end": 339,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 745,
+      "end": 747,
+      "kind": "count",
+      "text": "31"
+    },
+    {
+      "start": 831,
+      "end": 836,
+      "kind": "institution",
+      "text": "NALSA"
+    }
+  ]
+}

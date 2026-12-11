@@ -1,0 +1,116 @@
+{
+  "id": "note_01",
+  "spans": [
+    {
+      "start": 59,
+      "end": 75,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Basavaraj Shetty"
+    },
+    {
+      "start": 79,
+      "end": 90,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "41-year-old"
+    },
+    {
+      "start": 173,
+      "end": 185,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "778 965 6515"
+    },
+    {
+      "start": 432,
+      "end": 448,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "15 November 2001"
+    },
+    {
+      "start": 585,
+      "end": 603,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "Crime No. 104/2023"
+    },
+    {
+      "start": 633,
+      "end": 639,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Geetha"
+    },
+    {
+      "start": 660,
+      "end": 678,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "Case No. 1038/2023"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 38,
+      "kind": "district",
+      "text": "Chikkaballapur"
+    },
+    {
+      "start": 40,
+      "end": 56,
+      "kind": "event_date",
+      "text": "22 November 2024"
+    },
+    {
+      "start": 203,
+      "end": 217,
+      "kind": "institution",
+      "text": "The Lok Adalat"
+    },
+    {
+      "start": 242,
+      "end": 251,
+      "kind": "amount",
+      "text": "Rs. 8,000"
+    },
+    {
+      "start": 267,
+      "end": 272,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 314,
+      "end": 335,
+      "kind": "role",
+      "text": "The taluk coordinator"
+    },
+    {
+      "start": 381,
+      "end": 404,
+      "kind": "statute",
+      "text": "Section 125 of the CrPC"
+    },
+    {
+      "start": 486,
+      "end": 489,
+      "kind": "count",
+      "text": "286"
+    },
+    {
+      "start": 519,
+      "end": 533,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 537,
+      "end": 551,
+      "kind": "district",
+      "text": "Chikkaballapur"
+    }
+  ]
+}

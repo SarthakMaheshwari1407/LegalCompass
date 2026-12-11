@@ -13,11 +13,20 @@ SPRINT MODE: ON
 - Step 8 — Real pipeline stages — PR #10 — merged 2026-12-11
 - Step 9 — Async API + status in the UI — PR #11 — merged 2026-12-11
 - Step 10 — Admin queue page + dead-letter queue — PR #12 — merged 2026-12-11
+- Step 13 — Hybrid redaction + measured accuracy — PR #13 — merged 2026-12-11
+  (eval PARTIAL; Sarthak chose to merge now and finish the numbers later)
 
 ## In progress
 - (none)
 
 ## Known issues / decisions to revisit
+- FOLLOW-UP (Step 13): the hybrid redaction eval is not measured yet, and LLM-only
+  covers 33/50 notes. The Gemini key is free tier (20 requests/day per model);
+  ~67 calls left. Re-run `agent-service/scripts/eval/run_redaction_eval.py` once
+  quota allows (the cache resumes), update docs/REDACTION_EVAL.md in a small PR
+  (branch docs/redaction-eval-results), then tag `v0.3-redaction-eval`.
+- The same free-tier quota is shared with the app's AI features: when it is used
+  up, AI routes fail until the daily reset.
 - Lint and tsc pass as of Step 3 (the 27 imported lint errors are fixed).
 - Remaining minor authz notes: `post_feedback_summary` view bypasses RLS
   (exposes counts for unpublished posts).
@@ -60,6 +69,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 13 — Hybrid redaction + measured accuracy (branch feat/hybrid-redaction)
+- Step 14 — Audit log, encryption, retention (branch feat/privacy-hardening)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18

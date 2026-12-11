@@ -1,0 +1,1493 @@
+{
+  "model": "gemini-3.6-flash",
+  "notes": 50,
+  "notes_compared": [
+    "note_01",
+    "note_02",
+    "note_03",
+    "note_04",
+    "note_05",
+    "note_06",
+    "note_07",
+    "note_08",
+    "note_09",
+    "note_10",
+    "note_11",
+    "note_12",
+    "note_13",
+    "note_14",
+    "note_15",
+    "note_16",
+    "note_17",
+    "note_18",
+    "note_19",
+    "note_20",
+    "note_21",
+    "note_22",
+    "note_23",
+    "note_24",
+    "note_25",
+    "note_26",
+    "note_27",
+    "note_28",
+    "note_29",
+    "note_30",
+    "note_31",
+    "note_32",
+    "note_33"
+  ],
+  "complete": false,
+  "modes": {
+    "regex": {
+      "per_category": {
+        "CASE_NUMBER": {
+          "gold": 31,
+          "precision": 1.0,
+          "recall": 0.8387096774193549,
+          "f1": 0.9122807017543859,
+          "recall_any_placeholder": 0.8387096774193549
+        },
+        "DATE_OF_BIRTH": {
+          "gold": 37,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "EMAIL": {
+          "gold": 18,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "ID_NUMBER": {
+          "gold": 31,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "LOCATION": {
+          "gold": 51,
+          "precision": null,
+          "recall": 0.0,
+          "f1": null,
+          "recall_any_placeholder": 0.0
+        },
+        "ORGANISATION": {
+          "gold": 7,
+          "precision": null,
+          "recall": 0.0,
+          "f1": null,
+          "recall_any_placeholder": 0.0
+        },
+        "PERSON": {
+          "gold": 89,
+          "precision": null,
+          "recall": 0.0,
+          "f1": null,
+          "recall_any_placeholder": 0.0
+        },
+        "PHONE": {
+          "gold": 35,
+          "precision": 1.0,
+          "recall": 0.8571428571428571,
+          "f1": 0.923076923076923,
+          "recall_any_placeholder": 0.8571428571428571
+        }
+      },
+      "overall": {
+        "gold_spans": 299,
+        "recall_strict": 0.47491638795986624,
+        "recall_any_placeholder": 0.47491638795986624,
+        "precision_regions_on_pii": 1.0,
+        "f1": 0.6439909297052154,
+        "leaked_spans": 157,
+        "negatives": 250,
+        "over_redaction_rate": 0.0
+      },
+      "documents": 33,
+      "sent_to_manual_review": 0,
+      "model_calls": {
+        "made": 0,
+        "from_cache": 0,
+        "not_run": 0
+      },
+      "leaks": [
+        {
+          "note": "note_01",
+          "start": 59,
+          "end": 75,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Basavaraj Shetty"
+        },
+        {
+          "note": "note_01",
+          "start": 173,
+          "end": 185,
+          "category": "PHONE",
+          "kind": "mobile",
+          "text": "778 965 6515"
+        },
+        {
+          "note": "note_01",
+          "start": 585,
+          "end": 603,
+          "category": "CASE_NUMBER",
+          "kind": "fir",
+          "text": "Crime No. 104/2023"
+        },
+        {
+          "note": "note_01",
+          "start": 633,
+          "end": 639,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Geetha"
+        },
+        {
+          "note": "note_02",
+          "start": 114,
+          "end": 124,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Imran Devi"
+        },
+        {
+          "note": "note_02",
+          "start": 129,
+          "end": 144,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Pushpa Hosamani"
+        },
+        {
+          "note": "note_02",
+          "start": 355,
+          "end": 384,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#50, 3th Cross, Market Street"
+        },
+        {
+          "note": "note_02",
+          "start": 386,
+          "end": 399,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Kenchanahalli"
+        },
+        {
+          "note": "note_02",
+          "start": 541,
+          "end": 549,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Gangamma"
+        },
+        {
+          "note": "note_03",
+          "start": 46,
+          "end": 51,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Meena"
+        },
+        {
+          "note": "note_03",
+          "start": 356,
+          "end": 367,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Mohan Hegde"
+        },
+        {
+          "note": "note_03",
+          "start": 372,
+          "end": 384,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Fatima Madar"
+        },
+        {
+          "note": "note_03",
+          "start": 424,
+          "end": 429,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Roopa"
+        },
+        {
+          "note": "note_04",
+          "start": 49,
+          "end": 64,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Manjunath Yadav"
+        },
+        {
+          "note": "note_04",
+          "start": 75,
+          "end": 101,
+          "category": "ORGANISATION",
+          "kind": "employer",
+          "text": "Mahalakshmi Stone Crushers"
+        },
+        {
+          "note": "note_04",
+          "start": 214,
+          "end": 229,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Venkatesh Reddy"
+        },
+        {
+          "note": "note_04",
+          "start": 235,
+          "end": 242,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Kalkeri"
+        },
+        {
+          "note": "note_04",
+          "start": 425,
+          "end": 435,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Lakshmamma"
+        },
+        {
+          "note": "note_04",
+          "start": 555,
+          "end": 585,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#195, 6th Cross, Market Street"
+        },
+        {
+          "note": "note_05",
+          "start": 71,
+          "end": 76,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Imran"
+        },
+        {
+          "note": "note_05",
+          "start": 184,
+          "end": 220,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#197, 7th Cross, Basaveshwara Layout"
+        },
+        {
+          "note": "note_05",
+          "start": 222,
+          "end": 239,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Mallikarjun Begum"
+        },
+        {
+          "note": "note_05",
+          "start": 394,
+          "end": 423,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#27, 1th Cross, Market Street"
+        },
+        {
+          "note": "note_05",
+          "start": 425,
+          "end": 434,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Mallapura"
+        },
+        {
+          "note": "note_05",
+          "start": 436,
+          "end": 442,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Fatima"
+        },
+        {
+          "note": "note_05",
+          "start": 718,
+          "end": 738,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Mallikarjun Kulkarni"
+        },
+        {
+          "note": "note_06",
+          "start": 61,
+          "end": 74,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Savitha Yadav"
+        },
+        {
+          "note": "note_06",
+          "start": 80,
+          "end": 89,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Mallapura"
+        },
+        {
+          "note": "note_06",
+          "start": 438,
+          "end": 446,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Siddappa"
+        },
+        {
+          "note": "note_06",
+          "start": 496,
+          "end": 503,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Prakash"
+        },
+        {
+          "note": "note_07",
+          "start": 173,
+          "end": 188,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Sunita Hosamani"
+        },
+        {
+          "note": "note_07",
+          "start": 241,
+          "end": 252,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Chandrakala"
+        },
+        {
+          "note": "note_07",
+          "start": 269,
+          "end": 281,
+          "category": "PHONE",
+          "kind": "mobile",
+          "text": "678 210 5908"
+        },
+        {
+          "note": "note_07",
+          "start": 358,
+          "end": 385,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#181, 7th Cross, Nehru Road"
+        },
+        {
+          "note": "note_07",
+          "start": 522,
+          "end": 537,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Fatima Hosamani"
+        },
+        {
+          "note": "note_07",
+          "start": 542,
+          "end": 554,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Gangamma Rao"
+        },
+        {
+          "note": "note_08",
+          "start": 492,
+          "end": 527,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#90, 3th Cross, Basaveshwara Layout"
+        },
+        {
+          "note": "note_09",
+          "start": 49,
+          "end": 65,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Shanthamma Begum"
+        },
+        {
+          "note": "note_09",
+          "start": 221,
+          "end": 232,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Mallikarjun"
+        },
+        {
+          "note": "note_09",
+          "start": 359,
+          "end": 368,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Basavaraj"
+        },
+        {
+          "note": "note_11",
+          "start": 140,
+          "end": 156,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Yellamma Biradar"
+        },
+        {
+          "note": "note_11",
+          "start": 162,
+          "end": 170,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Hosakere"
+        },
+        {
+          "note": "note_11",
+          "start": 295,
+          "end": 310,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Venkatesh Reddy"
+        },
+        {
+          "note": "note_11",
+          "start": 315,
+          "end": 332,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Manjunath Talawar"
+        },
+        {
+          "note": "note_11",
+          "start": 481,
+          "end": 491,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Bannikoppa"
+        },
+        {
+          "note": "note_11",
+          "start": 536,
+          "end": 546,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Abdul Devi"
+        },
+        {
+          "note": "note_11",
+          "start": 618,
+          "end": 648,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#202, 2th Cross, Market Street"
+        },
+        {
+          "note": "note_11",
+          "start": 650,
+          "end": 657,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Sompura"
+        },
+        {
+          "note": "note_12",
+          "start": 156,
+          "end": 170,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Sunita Talawar"
+        },
+        {
+          "note": "note_12",
+          "start": 390,
+          "end": 407,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Lakshmamma Sharma"
+        },
+        {
+          "note": "note_12",
+          "start": 413,
+          "end": 423,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Bannikoppa"
+        },
+        {
+          "note": "note_12",
+          "start": 473,
+          "end": 487,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Manjunath Naik"
+        },
+        {
+          "note": "note_12",
+          "start": 498,
+          "end": 520,
+          "category": "ORGANISATION",
+          "kind": "employer",
+          "text": "Shree Lakshmi Garments"
+        },
+        {
+          "note": "note_12",
+          "start": 576,
+          "end": 605,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#240, 6th Cross, Gandhi Nagar"
+        },
+        {
+          "note": "note_12",
+          "start": 607,
+          "end": 622,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Doddamaralavadi"
+        },
+        {
+          "note": "note_12",
+          "start": 745,
+          "end": 781,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#148, 1th Cross, Basaveshwara Layout"
+        },
+        {
+          "note": "note_13",
+          "start": 118,
+          "end": 128,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Raju Begum"
+        },
+        {
+          "note": "note_13",
+          "start": 401,
+          "end": 430,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#54, 2th Cross, Market Street"
+        },
+        {
+          "note": "note_13",
+          "start": 432,
+          "end": 447,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Doddamaralavadi"
+        },
+        {
+          "note": "note_13",
+          "start": 450,
+          "end": 459,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Venkatesh"
+        },
+        {
+          "note": "note_13",
+          "start": 536,
+          "end": 549,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Chikkanahalli"
+        },
+        {
+          "note": "note_13",
+          "start": 593,
+          "end": 611,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Basavaraj Hosamani"
+        },
+        {
+          "note": "note_13",
+          "start": 616,
+          "end": 632,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Lakshmamma Yadav"
+        },
+        {
+          "note": "note_14",
+          "start": 125,
+          "end": 131,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Fatima"
+        },
+        {
+          "note": "note_14",
+          "start": 255,
+          "end": 267,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Fatima Reddy"
+        },
+        {
+          "note": "note_14",
+          "start": 273,
+          "end": 286,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Chikkanahalli"
+        },
+        {
+          "note": "note_14",
+          "start": 380,
+          "end": 387,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Savitha"
+        },
+        {
+          "note": "note_15",
+          "start": 49,
+          "end": 64,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Geetha Hosamani"
+        },
+        {
+          "note": "note_15",
+          "start": 119,
+          "end": 130,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Anitha Khan"
+        },
+        {
+          "note": "note_15",
+          "start": 141,
+          "end": 160,
+          "category": "ORGANISATION",
+          "kind": "employer",
+          "text": "Annapurna Rice Mill"
+        },
+        {
+          "note": "note_15",
+          "start": 400,
+          "end": 410,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Shivakumar"
+        },
+        {
+          "note": "note_15",
+          "start": 529,
+          "end": 564,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#32, 7th Cross, Basaveshwara Layout"
+        },
+        {
+          "note": "note_16",
+          "start": 188,
+          "end": 203,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Doddamaralavadi"
+        },
+        {
+          "note": "note_16",
+          "start": 401,
+          "end": 436,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#46, 7th Cross, Basaveshwara Layout"
+        },
+        {
+          "note": "note_16",
+          "start": 438,
+          "end": 451,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Chikkanahalli"
+        },
+        {
+          "note": "note_16",
+          "start": 453,
+          "end": 468,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Geetha Hosamani"
+        },
+        {
+          "note": "note_16",
+          "start": 474,
+          "end": 487,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Kenchanahalli"
+        },
+        {
+          "note": "note_17",
+          "start": 108,
+          "end": 134,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#97, 3th Cross, Nehru Road"
+        },
+        {
+          "note": "note_17",
+          "start": 524,
+          "end": 542,
+          "category": "CASE_NUMBER",
+          "kind": "fir",
+          "text": "Crime No. 377/2023"
+        },
+        {
+          "note": "note_17",
+          "start": 572,
+          "end": 584,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Anitha Begum"
+        },
+        {
+          "note": "note_18",
+          "start": 59,
+          "end": 76,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Shivakumar Shetty"
+        },
+        {
+          "note": "note_18",
+          "start": 82,
+          "end": 95,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Kurubarahalli"
+        },
+        {
+          "note": "note_18",
+          "start": 245,
+          "end": 276,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#92, 4th Cross, Ambedkar Colony"
+        },
+        {
+          "note": "note_18",
+          "start": 278,
+          "end": 286,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Hunasagi"
+        },
+        {
+          "note": "note_18",
+          "start": 432,
+          "end": 444,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Mohan Sharma"
+        },
+        {
+          "note": "note_18",
+          "start": 449,
+          "end": 463,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Manjunath Khan"
+        },
+        {
+          "note": "note_18",
+          "start": 503,
+          "end": 514,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Salim Begum"
+        },
+        {
+          "note": "note_18",
+          "start": 525,
+          "end": 544,
+          "category": "ORGANISATION",
+          "kind": "employer",
+          "text": "Annapurna Rice Mill"
+        },
+        {
+          "note": "note_18",
+          "start": 646,
+          "end": 661,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Manjunath Hegde"
+        },
+        {
+          "note": "note_19",
+          "start": 53,
+          "end": 57,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Raju"
+        },
+        {
+          "note": "note_19",
+          "start": 74,
+          "end": 86,
+          "category": "PHONE",
+          "kind": "mobile",
+          "text": "923 127 3862"
+        },
+        {
+          "note": "note_21",
+          "start": 134,
+          "end": 146,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Meena Sharma"
+        },
+        {
+          "note": "note_21",
+          "start": 152,
+          "end": 159,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Kalkeri"
+        },
+        {
+          "note": "note_21",
+          "start": 299,
+          "end": 312,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Sunita Sharma"
+        },
+        {
+          "note": "note_21",
+          "start": 364,
+          "end": 372,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Siddappa"
+        },
+        {
+          "note": "note_21",
+          "start": 486,
+          "end": 503,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Venkatesh Biradar"
+        },
+        {
+          "note": "note_21",
+          "start": 508,
+          "end": 519,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Roopa Patil"
+        },
+        {
+          "note": "note_22",
+          "start": 211,
+          "end": 221,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Shivakumar"
+        },
+        {
+          "note": "note_22",
+          "start": 428,
+          "end": 458,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#148, 4th Cross, Market Street"
+        },
+        {
+          "note": "note_22",
+          "start": 460,
+          "end": 474,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Mohan Hosamani"
+        },
+        {
+          "note": "note_22",
+          "start": 533,
+          "end": 539,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Geetha"
+        },
+        {
+          "note": "note_22",
+          "start": 597,
+          "end": 616,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Hanumanthappa Hegde"
+        },
+        {
+          "note": "note_23",
+          "start": 98,
+          "end": 104,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Anitha"
+        },
+        {
+          "note": "note_23",
+          "start": 337,
+          "end": 367,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#160, 6th Cross, Market Street"
+        },
+        {
+          "note": "note_23",
+          "start": 369,
+          "end": 377,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Gangamma"
+        },
+        {
+          "note": "note_23",
+          "start": 428,
+          "end": 433,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Rekha"
+        },
+        {
+          "note": "note_24",
+          "start": 290,
+          "end": 294,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Raju"
+        },
+        {
+          "note": "note_24",
+          "start": 340,
+          "end": 348,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Gangamma"
+        },
+        {
+          "note": "note_24",
+          "start": 405,
+          "end": 417,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Rekha Shetty"
+        },
+        {
+          "note": "note_24",
+          "start": 423,
+          "end": 431,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Hunasagi"
+        },
+        {
+          "note": "note_24",
+          "start": 563,
+          "end": 578,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Geetha Hosamani"
+        },
+        {
+          "note": "note_25",
+          "start": 71,
+          "end": 80,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Basavaraj"
+        },
+        {
+          "note": "note_25",
+          "start": 142,
+          "end": 157,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Lakshmamma Khan"
+        },
+        {
+          "note": "note_25",
+          "start": 162,
+          "end": 183,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Hanumanthappa Talawar"
+        },
+        {
+          "note": "note_25",
+          "start": 217,
+          "end": 224,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Nagaraj"
+        },
+        {
+          "note": "note_25",
+          "start": 291,
+          "end": 326,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#95, 8th Cross, Basaveshwara Layout"
+        },
+        {
+          "note": "note_25",
+          "start": 328,
+          "end": 343,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Doddamaralavadi"
+        },
+        {
+          "note": "note_25",
+          "start": 477,
+          "end": 494,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Yellamma Hosamani"
+        },
+        {
+          "note": "note_25",
+          "start": 505,
+          "end": 531,
+          "category": "ORGANISATION",
+          "kind": "employer",
+          "text": "Mahalakshmi Stone Crushers"
+        },
+        {
+          "note": "note_25",
+          "start": 625,
+          "end": 654,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#198, 5th Cross, Gandhi Nagar"
+        },
+        {
+          "note": "note_26",
+          "start": 331,
+          "end": 337,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Ramesh"
+        },
+        {
+          "note": "note_26",
+          "start": 423,
+          "end": 435,
+          "category": "PHONE",
+          "kind": "mobile",
+          "text": "982 834 1978"
+        },
+        {
+          "note": "note_26",
+          "start": 521,
+          "end": 535,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Manjunath Khan"
+        },
+        {
+          "note": "note_26",
+          "start": 541,
+          "end": 552,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Tegginakeri"
+        },
+        {
+          "note": "note_26",
+          "start": 732,
+          "end": 761,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#188, 9th Cross, Gandhi Nagar"
+        },
+        {
+          "note": "note_26",
+          "start": 796,
+          "end": 814,
+          "category": "CASE_NUMBER",
+          "kind": "fir",
+          "text": "Crime No. 107/2023"
+        },
+        {
+          "note": "note_27",
+          "start": 142,
+          "end": 171,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#155, 6th Cross, Gandhi Nagar"
+        },
+        {
+          "note": "note_27",
+          "start": 173,
+          "end": 182,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Mallapura"
+        },
+        {
+          "note": "note_27",
+          "start": 184,
+          "end": 193,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Raju Devi"
+        },
+        {
+          "note": "note_27",
+          "start": 341,
+          "end": 353,
+          "category": "PHONE",
+          "kind": "mobile",
+          "text": "729 823 4630"
+        },
+        {
+          "note": "note_27",
+          "start": 390,
+          "end": 396,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Ramesh"
+        },
+        {
+          "note": "note_28",
+          "start": 186,
+          "end": 197,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Meena Yadav"
+        },
+        {
+          "note": "note_28",
+          "start": 316,
+          "end": 336,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Mallikarjun Hosamani"
+        },
+        {
+          "note": "note_28",
+          "start": 412,
+          "end": 424,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Ramesh Hegde"
+        },
+        {
+          "note": "note_28",
+          "start": 430,
+          "end": 441,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Tegginakeri"
+        },
+        {
+          "note": "note_29",
+          "start": 71,
+          "end": 86,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Nagaraj Biradar"
+        },
+        {
+          "note": "note_29",
+          "start": 162,
+          "end": 181,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Mallikarjun Biradar"
+        },
+        {
+          "note": "note_29",
+          "start": 471,
+          "end": 507,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#197, 7th Cross, Basaveshwara Layout"
+        },
+        {
+          "note": "note_29",
+          "start": 586,
+          "end": 600,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Venkatesh Naik"
+        },
+        {
+          "note": "note_29",
+          "start": 606,
+          "end": 615,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Mallapura"
+        },
+        {
+          "note": "note_29",
+          "start": 674,
+          "end": 684,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Mohan Devi"
+        },
+        {
+          "note": "note_29",
+          "start": 695,
+          "end": 721,
+          "category": "ORGANISATION",
+          "kind": "employer",
+          "text": "Mahalakshmi Stone Crushers"
+        },
+        {
+          "note": "note_31",
+          "start": 144,
+          "end": 159,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Doddamaralavadi"
+        },
+        {
+          "note": "note_31",
+          "start": 517,
+          "end": 553,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#137, 7th Cross, Basaveshwara Layout"
+        },
+        {
+          "note": "note_31",
+          "start": 555,
+          "end": 564,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Mallapura"
+        },
+        {
+          "note": "note_31",
+          "start": 566,
+          "end": 579,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Prakash Yadav"
+        },
+        {
+          "note": "note_31",
+          "start": 584,
+          "end": 595,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Kavya Begum"
+        },
+        {
+          "note": "note_31",
+          "start": 617,
+          "end": 634,
+          "category": "CASE_NUMBER",
+          "kind": "fir",
+          "text": "Crime No. 58/2023"
+        },
+        {
+          "note": "note_32",
+          "start": 58,
+          "end": 69,
+          "category": "PERSON",
+          "kind": "first_name",
+          "text": "Chandrakala"
+        },
+        {
+          "note": "note_32",
+          "start": 203,
+          "end": 219,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Nagaraj Hosamani"
+        },
+        {
+          "note": "note_32",
+          "start": 411,
+          "end": 423,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Prakash Devi"
+        },
+        {
+          "note": "note_33",
+          "start": 327,
+          "end": 339,
+          "category": "PERSON",
+          "kind": "name",
+          "text": "Prakash Naik"
+        },
+        {
+          "note": "note_33",
+          "start": 350,
+          "end": 372,
+          "category": "ORGANISATION",
+          "kind": "employer",
+          "text": "Shree Lakshmi Garments"
+        },
+        {
+          "note": "note_33",
+          "start": 427,
+          "end": 455,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#46, 6th Cross, Gandhi Nagar"
+        },
+        {
+          "note": "note_33",
+          "start": 457,
+          "end": 470,
+          "category": "LOCATION",
+          "kind": "village",
+          "text": "Chikkanahalli"
+        },
+        {
+          "note": "note_33",
+          "start": 594,
+          "end": 612,
+          "category": "CASE_NUMBER",
+          "kind": "fir",
+          "text": "Crime No. 149/2022"
+        },
+        {
+          "note": "note_33",
+          "start": 701,
+          "end": 737,
+          "category": "LOCATION",
+          "kind": "address",
+          "text": "#200, 3th Cross, Basaveshwara Layout"
+        }
+      ],
+      "over_redacted": []
+    },
+    "llm": {
+      "per_category": {
+        "CASE_NUMBER": {
+          "gold": 31,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "DATE_OF_BIRTH": {
+          "gold": 37,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "EMAIL": {
+          "gold": 18,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "ID_NUMBER": {
+          "gold": 31,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "LOCATION": {
+          "gold": 51,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "ORGANISATION": {
+          "gold": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        },
+        "PERSON": {
+          "gold": 89,
+          "precision": 0.9270833333333334,
+          "recall": 1.0,
+          "f1": 0.9621621621621621,
+          "recall_any_placeholder": 1.0
+        },
+        "PHONE": {
+          "gold": 35,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "recall_any_placeholder": 1.0
+        }
+      },
+      "overall": {
+        "gold_spans": 299,
+        "recall_strict": 1.0,
+        "recall_any_placeholder": 1.0,
+        "precision_regions_on_pii": 0.9775280898876404,
+        "f1": 0.9886363636363636,
+        "leaked_spans": 0,
+        "negatives": 250,
+        "over_redaction_rate": 0.02
+      },
+      "documents": 33,
+      "sent_to_manual_review": 0,
+      "model_calls": {
+        "made": 0,
+        "from_cache": 33,
+        "not_run": 17
+      },
+      "leaks": [],
+      "over_redacted": [
+        {
+          "note": "note_01",
+          "start": 242,
+          "end": 251,
+          "kind": "amount",
+          "text": "Rs. 8,000"
+        },
+        {
+          "note": "note_06",
+          "start": 247,
+          "end": 257,
+          "kind": "amount",
+          "text": "Rs. 40,000"
+        },
+        {
+          "note": "note_08",
+          "start": 88,
+          "end": 97,
+          "kind": "amount",
+          "text": "Rs. 8,000"
+        },
+        {
+          "note": "note_14",
+          "start": 366,
+          "end": 378,
+          "kind": "amount",
+          "text": "Rs. 1,50,000"
+        },
+        {
+          "note": "note_27",
+          "start": 108,
+          "end": 120,
+          "kind": "amount",
+          "text": "Rs. 2,50,000"
+        }
+      ]
+    }
+  }
+}

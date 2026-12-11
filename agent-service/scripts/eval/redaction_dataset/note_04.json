@@ -1,0 +1,120 @@
+{
+  "id": "note_04",
+  "spans": [
+    {
+      "start": 49,
+      "end": 64,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Manjunath Yadav"
+    },
+    {
+      "start": 75,
+      "end": 101,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Mahalakshmi Stone Crushers"
+    },
+    {
+      "start": 168,
+      "end": 184,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 411/2023"
+    },
+    {
+      "start": 214,
+      "end": 229,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Venkatesh Reddy"
+    },
+    {
+      "start": 235,
+      "end": 242,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kalkeri"
+    },
+    {
+      "start": 425,
+      "end": 435,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Lakshmamma"
+    },
+    {
+      "start": 456,
+      "end": 474,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "O.S. No. 2241/2021"
+    },
+    {
+      "start": 509,
+      "end": 519,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KTK9956526"
+    },
+    {
+      "start": 555,
+      "end": 585,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#195, 6th Cross, Market Street"
+    },
+    {
+      "start": 622,
+      "end": 632,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "9428441500"
+    },
+    {
+      "start": 634,
+      "end": 664,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "pushpa.gowda23@mail.example.in"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 46,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 262,
+      "end": 278,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 327,
+      "end": 332,
+      "kind": "institution",
+      "text": "NALSA"
+    },
+    {
+      "start": 361,
+      "end": 364,
+      "kind": "count",
+      "text": "111"
+    },
+    {
+      "start": 394,
+      "end": 412,
+      "kind": "institution",
+      "text": "the District Court"
+    },
+    {
+      "start": 416,
+      "end": 423,
+      "kind": "district",
+      "text": "Dharwad"
+    }
+  ]
+}

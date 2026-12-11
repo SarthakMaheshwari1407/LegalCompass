@@ -1,0 +1,111 @@
+{
+  "id": "note_35",
+  "spans": [
+    {
+      "start": 126,
+      "end": 137,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "51-year-old"
+    },
+    {
+      "start": 152,
+      "end": 165,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kenchanahalli"
+    },
+    {
+      "start": 209,
+      "end": 214,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Mohan"
+    },
+    {
+      "start": 224,
+      "end": 255,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "abdul.talawar31@mail.example.in"
+    },
+    {
+      "start": 379,
+      "end": 391,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "222069615447"
+    },
+    {
+      "start": 548,
+      "end": 558,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "CCKPC6611L"
+    },
+    {
+      "start": 606,
+      "end": 638,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#171, 6th Cross, Ambedkar Colony"
+    },
+    {
+      "start": 640,
+      "end": 653,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Chikkanahalli"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 59,
+      "kind": "institution",
+      "text": "the District Court"
+    },
+    {
+      "start": 87,
+      "end": 101,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 279,
+      "end": 299,
+      "kind": "role",
+      "text": "The member secretary"
+    },
+    {
+      "start": 305,
+      "end": 320,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 351,
+      "end": 364,
+      "kind": "event_date",
+      "text": "24 March 2025"
+    },
+    {
+      "start": 455,
+      "end": 468,
+      "kind": "event_date",
+      "text": "22 March 2025"
+    },
+    {
+      "start": 470,
+      "end": 486,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 508,
+      "end": 526,
+      "kind": "institution",
+      "text": "the District Court"
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "id": "note_05",
+  "spans": [
+    {
+      "start": 71,
+      "end": 76,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Imran"
+    },
+    {
+      "start": 93,
+      "end": 107,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91-8335627642"
+    },
+    {
+      "start": 138,
+      "end": 148,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "HVR4253199"
+    },
+    {
+      "start": 184,
+      "end": 220,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#197, 7th Cross, Basaveshwara Layout"
+    },
+    {
+      "start": 222,
+      "end": 239,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mallikarjun Begum"
+    },
+    {
+      "start": 245,
+      "end": 259,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "1 October 1957"
+    },
+    {
+      "start": 328,
+      "end": 344,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 421/2023"
+    },
+    {
+      "start": 394,
+      "end": 423,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#27, 1th Cross, Market Street"
+    },
+    {
+      "start": 425,
+      "end": 434,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Mallapura"
+    },
+    {
+      "start": 436,
+      "end": 442,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Fatima"
+    },
+    {
+      "start": 463,
+      "end": 480,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "O.S. No. 331/2024"
+    },
+    {
+      "start": 718,
+      "end": 738,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mallikarjun Kulkarni"
+    },
+    {
+      "start": 742,
+      "end": 753,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "60-year-old"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 42,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 44,
+      "end": 59,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 526,
+      "end": 541,
+      "kind": "event_date",
+      "text": "7 December 2025"
+    },
+    {
+      "start": 543,
+      "end": 550,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 572,
+      "end": 577,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 607,
+      "end": 623,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 680,
+      "end": 694,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    }
+  ]
+}

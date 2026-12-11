@@ -1,0 +1,133 @@
+{
+  "id": "note_34",
+  "spans": [
+    {
+      "start": 81,
+      "end": 98,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Chandrakala Yadav"
+    },
+    {
+      "start": 104,
+      "end": 111,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Sompura"
+    },
+    {
+      "start": 174,
+      "end": 186,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Anitha Begum"
+    },
+    {
+      "start": 191,
+      "end": 205,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Venkatesh Devi"
+    },
+    {
+      "start": 227,
+      "end": 243,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 363/2023"
+    },
+    {
+      "start": 245,
+      "end": 254,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Raju Naik"
+    },
+    {
+      "start": 258,
+      "end": 269,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "57-year-old"
+    },
+    {
+      "start": 331,
+      "end": 350,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Shanthamma Hosamani"
+    },
+    {
+      "start": 356,
+      "end": 366,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "11-12-2002"
+    },
+    {
+      "start": 577,
+      "end": 590,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "0836-225 9034"
+    },
+    {
+      "start": 636,
+      "end": 665,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#152, 7th Cross, Gandhi Nagar"
+    },
+    {
+      "start": 667,
+      "end": 680,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kurubarahalli"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 59,
+      "kind": "event_date",
+      "text": "27 February 2025"
+    },
+    {
+      "start": 63,
+      "end": 78,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 131,
+      "end": 151,
+      "kind": "role",
+      "text": "the member secretary"
+    },
+    {
+      "start": 408,
+      "end": 411,
+      "kind": "count",
+      "text": "197"
+    },
+    {
+      "start": 441,
+      "end": 468,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 472,
+      "end": 478,
+      "kind": "district",
+      "text": "Haveri"
+    },
+    {
+      "start": 508,
+      "end": 524,
+      "kind": "role",
+      "text": "a panel advocate"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "note_50",
+  "spans": [],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 20,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 22,
+      "end": 32,
+      "kind": "district",
+      "text": "Ramanagara"
+    },
+    {
+      "start": 44,
+      "end": 62,
+      "kind": "role",
+      "text": "The district judge"
+    },
+    {
+      "start": 68,
+      "end": 83,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 114,
+      "end": 124,
+      "kind": "event_date",
+      "text": "5 May 2025"
+    },
+    {
+      "start": 126,
+      "end": 142,
+      "kind": "role",
+      "text": "A panel advocate"
+    },
+    {
+      "start": 188,
+      "end": 244,
+      "kind": "statute",
+      "text": "the Protection of Women from Domestic Violence Act, 2005"
+    },
+    {
+      "start": 274,
+      "end": 290,
+      "kind": "role",
+      "text": "a panel advocate"
+    }
+  ]
+}

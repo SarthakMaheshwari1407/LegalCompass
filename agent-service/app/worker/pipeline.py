@@ -31,7 +31,7 @@ from app.config import settings
 from app.schemas.response_schemas import RedactionChunkResult
 from app.services.embeddings import build_embedding_source
 from app.services.file_extraction import extract_text
-from app.services.redaction import chunk_text, redact_chunk, summarise
+from app.services.redaction import chunk_text, redact_chunk_hybrid, summarise
 from app.services.structuring import structure_insight
 from app.worker.errors import PermanentJobError
 from app.worker.jobs import Handler, Job, Stage, StageOutcome
@@ -157,7 +157,7 @@ class Pipeline:
 
         async def redact_one(i: int) -> None:
             async with limit:
-                result = await redact_chunk(chunks[i], i + 1, len(chunks))
+                result = await redact_chunk_hybrid(chunks[i], i + 1, len(chunks))
             await self._checkpoint(job, i + 1, hashes[i], result)
             results[i] = result
 

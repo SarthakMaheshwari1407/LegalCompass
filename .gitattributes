@@ -1,0 +1,2 @@
+# Redaction eval labels are character offsets into these files: keep LF everywhere.
+agent-service/scripts/eval/redaction_dataset/** text eol=lf

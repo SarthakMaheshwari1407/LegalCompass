@@ -3,6 +3,14 @@
 Runs before a human ever reads the document, so an organisation can share real
 session notes without a manual redaction burden blocking every submission.
 
+Hybrid: a deterministic layer (app/services/pii_detector.py) runs first and
+masks every identifier with a fixed shape (phones, Aadhaar, PAN, emails,
+case numbers, dates of birth) before the model sees the text. The model then
+handles what patterns can't: names, places, indirect identifiers. Afterwards
+the same detector re-scans the model's output; anything it finds there is
+masked too and forces the document to manual review, because it means the
+model rewrote or reintroduced an identifier.
+
 Two deliberate conservatisms:
 
   * A document that needed more than `redaction_max_auto_chunks` passes to
@@ -20,6 +28,7 @@ from collections import defaultdict
 from app.clients.ai_client import generate_structured
 from app.config import settings
 from app.schemas.response_schemas import RedactionChunkResult, RedactionFinding
+from app.services import pii_detector
 
 SYSTEM_PROMPT = """\
 You are a redaction pass over raw material from a legal-aid organisation's \
@@ -58,6 +67,9 @@ Preserve, do NOT redact:
 
 Output rules:
 
+  * Some identifiers are already replaced with placeholders such as \
+    [REDACTED: PHONE] before you see the text. Keep them exactly as they are \
+    and do not count them in your findings.
   * Return the full chunk with substitutions applied. Do not summarise, \
     shorten, reorder, or comment on it. Length should be close to the input.
   * Report findings as counts by category. Never repeat a redacted value in \
@@ -104,9 +116,22 @@ def chunk_text(text: str, chunk_chars: int) -> list[str]:
     return [c for c in chunks if c]
 
 
+def restore_line_breaks(source: str, output: str) -> str:
+    """Undo escaped line breaks the model sometimes writes into its JSON.
+
+    The redaction eval found the model returning a literal backslash-n
+    instead of a line break in 30 of 33 answers, which would store "\\n"
+    text in place of paragraphs. Only applied when the source itself has no
+    literal backslash-n, so genuine ones are left alone.
+    """
+    if "\\n" in source or "\\n" not in output:
+        return output
+    return output.replace("\\r\\n", "\n").replace("\\n", "\n")
+
+
 async def redact_chunk(chunk: str, index: int, total: int) -> RedactionChunkResult:
     """One LLM call: redact chunk `index` (1-based) of `total`."""
-    return await generate_structured(
+    result = await generate_structured(
         system_prompt=SYSTEM_PROMPT,
         user_prompt=(
             f"Chunk {index} of {total}. Redact it and return the full text.\n\n"
@@ -115,9 +140,58 @@ async def redact_chunk(chunk: str, index: int, total: int) -> RedactionChunkResu
         output_model=RedactionChunkResult,
         max_output_tokens=32000,
     )
+    return result.model_copy(
+        update={"redacted_text": restore_line_breaks(chunk, result.redacted_text)}
+    )
 
 
 RISK_ORDER = {"none": 0, "low": 1, "medium": 2, "high": 3}
+
+
+async def redact_chunk_hybrid(chunk: str, index: int, total: int) -> RedactionChunkResult:
+    """Deterministic masking, then the LLM, then a deterministic re-check.
+
+    The returned findings include what the deterministic layer masked. If the
+    re-check finds an identifier in the model's output, it is masked there as
+    well and the chunk is marked high risk, which sends the whole document to
+    manual review (see summarise).
+    """
+    detected = pii_detector.detect(chunk)
+    result = await redact_chunk(pii_detector.mask(chunk, detected), index, total)
+
+    totals: dict[str, int] = defaultdict(int)
+    notes: dict[str, str | None] = {}
+    for finding in result.findings:
+        totals[finding.category] += finding.count
+        notes.setdefault(finding.category, finding.note)
+    for category, count in pii_detector.counts(detected).items():
+        totals[category] += count
+        notes.setdefault(category, "Matched a known identifier format.")
+
+    redacted_text = result.redacted_text
+    residual_risk = result.residual_risk
+    residual_note = result.residual_note
+    leaked = pii_detector.detect(redacted_text)
+    if leaked:
+        redacted_text = pii_detector.mask(redacted_text, leaked)
+        residual_risk = "high"
+        kinds = ", ".join(sorted({d.kind for d in leaked}))
+        residual_note = (
+            f"The post-check found {len(leaked)} identifier(s) ({kinds}) in the model's "
+            "output; they were masked, and a person should check the rest."
+        )
+
+    return result.model_copy(
+        update={
+            "redacted_text": redacted_text,
+            "residual_risk": residual_risk,
+            "residual_note": residual_note,
+            "findings": [
+                RedactionFinding(category=category, count=count, note=notes[category])
+                for category, count in totals.items()
+            ],
+        }
+    )
 
 
 def summarise(results: list[RedactionChunkResult]) -> dict:

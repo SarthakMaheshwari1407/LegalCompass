@@ -1,0 +1,113 @@
+{
+  "id": "note_15",
+  "spans": [
+    {
+      "start": 49,
+      "end": 64,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Geetha Hosamani"
+    },
+    {
+      "start": 70,
+      "end": 83,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "17 March 1971"
+    },
+    {
+      "start": 119,
+      "end": 130,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Anitha Khan"
+    },
+    {
+      "start": 141,
+      "end": 160,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Annapurna Rice Mill"
+    },
+    {
+      "start": 221,
+      "end": 231,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "18/02/1989"
+    },
+    {
+      "start": 282,
+      "end": 292,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "CMXPA6447M"
+    },
+    {
+      "start": 400,
+      "end": 410,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Shivakumar"
+    },
+    {
+      "start": 431,
+      "end": 448,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "Case No. 441/2022"
+    },
+    {
+      "start": 483,
+      "end": 493,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KAR4461428"
+    },
+    {
+      "start": 529,
+      "end": 564,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#32, 7th Cross, Basaveshwara Layout"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 29,
+      "kind": "district",
+      "text": "Kolar"
+    },
+    {
+      "start": 31,
+      "end": 46,
+      "kind": "event_date",
+      "text": "6 November 2024"
+    },
+    {
+      "start": 320,
+      "end": 338,
+      "kind": "role",
+      "text": "The district judge"
+    },
+    {
+      "start": 344,
+      "end": 351,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 382,
+      "end": 398,
+      "kind": "event_date",
+      "text": "14 December 2025"
+    },
+    {
+      "start": 566,
+      "end": 569,
+      "kind": "count",
+      "text": "262"
+    }
+  ]
+}

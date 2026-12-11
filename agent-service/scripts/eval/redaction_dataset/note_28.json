@@ -1,0 +1,98 @@
+{
+  "id": "note_28",
+  "spans": [
+    {
+      "start": 146,
+      "end": 156,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 329/25"
+    },
+    {
+      "start": 186,
+      "end": 197,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Meena Yadav"
+    },
+    {
+      "start": 203,
+      "end": 219,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "19 December 2000"
+    },
+    {
+      "start": 316,
+      "end": 336,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mallikarjun Hosamani"
+    },
+    {
+      "start": 340,
+      "end": 351,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "30-year-old"
+    },
+    {
+      "start": 412,
+      "end": 424,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Ramesh Hegde"
+    },
+    {
+      "start": 430,
+      "end": 441,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Tegginakeri"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 29,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 31,
+      "end": 37,
+      "kind": "district",
+      "text": "Haveri"
+    },
+    {
+      "start": 55,
+      "end": 58,
+      "kind": "count",
+      "text": "203"
+    },
+    {
+      "start": 88,
+      "end": 93,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 97,
+      "end": 112,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 269,
+      "end": 274,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 461,
+      "end": 481,
+      "kind": "role",
+      "text": "the member secretary"
+    }
+  ]
+}

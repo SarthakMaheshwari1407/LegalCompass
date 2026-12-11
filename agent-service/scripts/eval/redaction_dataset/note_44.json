@@ -1,0 +1,86 @@
+{
+  "id": "note_44",
+  "spans": [
+    {
+      "start": 72,
+      "end": 86,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "4830 4303 3948"
+    },
+    {
+      "start": 179,
+      "end": 192,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mohan Biradar"
+    },
+    {
+      "start": 198,
+      "end": 208,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "05/04/1965"
+    },
+    {
+      "start": 455,
+      "end": 469,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "08152-200 3283"
+    },
+    {
+      "start": 495,
+      "end": 503,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Raju Rao"
+    },
+    {
+      "start": 508,
+      "end": 523,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Fatima Kulkarni"
+    },
+    {
+      "start": 545,
+      "end": 563,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "Crime No. 164/2024"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 56,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 151,
+      "end": 156,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 245,
+      "end": 248,
+      "kind": "count",
+      "text": "138"
+    },
+    {
+      "start": 335,
+      "end": 342,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 387,
+      "end": 392,
+      "kind": "helpline",
+      "text": "15100"
+    }
+  ]
+}

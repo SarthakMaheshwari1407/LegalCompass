@@ -1,0 +1,110 @@
+{
+  "id": "note_32",
+  "spans": [
+    {
+      "start": 58,
+      "end": 69,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Chandrakala"
+    },
+    {
+      "start": 86,
+      "end": 101,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91 81406 39429"
+    },
+    {
+      "start": 203,
+      "end": 219,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Nagaraj Hosamani"
+    },
+    {
+      "start": 225,
+      "end": 236,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "26 May 1962"
+    },
+    {
+      "start": 305,
+      "end": 321,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 421/2024"
+    },
+    {
+      "start": 411,
+      "end": 423,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Prakash Devi"
+    },
+    {
+      "start": 427,
+      "end": 438,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "31-year-old"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 55,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 143,
+      "end": 154,
+      "kind": "event_date",
+      "text": "2 July 2025"
+    },
+    {
+      "start": 156,
+      "end": 174,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 196,
+      "end": 201,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 364,
+      "end": 369,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 500,
+      "end": 507,
+      "kind": "role",
+      "text": "The PLV"
+    },
+    {
+      "start": 513,
+      "end": 518,
+      "kind": "district",
+      "text": "Kolar"
+    },
+    {
+      "start": 549,
+      "end": 561,
+      "kind": "event_date",
+      "text": "24 July 2024"
+    },
+    {
+      "start": 563,
+      "end": 565,
+      "kind": "count",
+      "text": "42"
+    }
+  ]
+}

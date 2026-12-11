@@ -1,0 +1,136 @@
+{
+  "id": "note_06",
+  "spans": [
+    {
+      "start": 61,
+      "end": 74,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Savitha Yadav"
+    },
+    {
+      "start": 80,
+      "end": 89,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Mallapura"
+    },
+    {
+      "start": 163,
+      "end": 177,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "7253 4914 2226"
+    },
+    {
+      "start": 438,
+      "end": 446,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Siddappa"
+    },
+    {
+      "start": 463,
+      "end": 477,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91-9569979861"
+    },
+    {
+      "start": 496,
+      "end": 503,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Prakash"
+    },
+    {
+      "start": 524,
+      "end": 542,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "Case No. 1149/2023"
+    },
+    {
+      "start": 598,
+      "end": 612,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91-6356917640"
+    },
+    {
+      "start": 614,
+      "end": 644,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "nagaraj.hosamani71@example.com"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 33,
+      "kind": "institution",
+      "text": "the District Court"
+    },
+    {
+      "start": 35,
+      "end": 49,
+      "kind": "district",
+      "text": "Chikkaballapur"
+    },
+    {
+      "start": 109,
+      "end": 127,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 217,
+      "end": 222,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 247,
+      "end": 257,
+      "kind": "amount",
+      "text": "Rs. 40,000"
+    },
+    {
+      "start": 273,
+      "end": 278,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 320,
+      "end": 336,
+      "kind": "role",
+      "text": "A panel advocate"
+    },
+    {
+      "start": 382,
+      "end": 436,
+      "kind": "statute",
+      "text": "Section 12 of the Legal Services Authorities Act, 1987"
+    },
+    {
+      "start": 652,
+      "end": 654,
+      "kind": "count",
+      "text": "52"
+    },
+    {
+      "start": 684,
+      "end": 698,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 702,
+      "end": 707,
+      "kind": "district",
+      "text": "Kolar"
+    }
+  ]
+}

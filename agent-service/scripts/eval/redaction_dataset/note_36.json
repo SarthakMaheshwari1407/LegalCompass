@@ -1,0 +1,106 @@
+{
+  "id": "note_36",
+  "spans": [
+    {
+      "start": 83,
+      "end": 94,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "89273 32780"
+    },
+    {
+      "start": 96,
+      "end": 131,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "hanumanthappa.biradar77@example.com"
+    },
+    {
+      "start": 270,
+      "end": 282,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "882899677743"
+    },
+    {
+      "start": 322,
+      "end": 332,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Shanthamma"
+    },
+    {
+      "start": 342,
+      "end": 366,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "abdul.khan79@example.com"
+    },
+    {
+      "start": 389,
+      "end": 398,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Manjunath"
+    },
+    {
+      "start": 415,
+      "end": 430,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91 99372 97922"
+    },
+    {
+      "start": 462,
+      "end": 472,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KTK2674731"
+    },
+    {
+      "start": 508,
+      "end": 540,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#133, 1th Cross, Ambedkar Colony"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 31,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 33,
+      "end": 45,
+      "kind": "event_date",
+      "text": "5 April 2025"
+    },
+    {
+      "start": 146,
+      "end": 151,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 193,
+      "end": 220,
+      "kind": "institution",
+      "text": "The High Court of Karnataka"
+    },
+    {
+      "start": 245,
+      "end": 254,
+      "kind": "amount",
+      "text": "Rs. 8,000"
+    },
+    {
+      "start": 567,
+      "end": 582,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    }
+  ]
+}

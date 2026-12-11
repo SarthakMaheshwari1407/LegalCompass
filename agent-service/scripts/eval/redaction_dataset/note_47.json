@@ -1,0 +1,137 @@
+{
+  "id": "note_47",
+  "spans": [
+    {
+      "start": 182,
+      "end": 189,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Prakash"
+    },
+    {
+      "start": 206,
+      "end": 220,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91-7306928984"
+    },
+    {
+      "start": 239,
+      "end": 255,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Manjunath Shetty"
+    },
+    {
+      "start": 259,
+      "end": 270,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "38-year-old"
+    },
+    {
+      "start": 418,
+      "end": 431,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Meena Biradar"
+    },
+    {
+      "start": 437,
+      "end": 447,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "22-12-1973"
+    },
+    {
+      "start": 484,
+      "end": 489,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Salim"
+    },
+    {
+      "start": 499,
+      "end": 527,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "abdul.naik92@mail.example.in"
+    },
+    {
+      "start": 659,
+      "end": 669,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 344/22"
+    },
+    {
+      "start": 719,
+      "end": 729,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "YXYPE3286B"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 39,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 41,
+      "end": 57,
+      "kind": "event_date",
+      "text": "6 September 2024"
+    },
+    {
+      "start": 88,
+      "end": 106,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 138,
+      "end": 143,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 168,
+      "end": 180,
+      "kind": "amount",
+      "text": "Rs. 1,50,000"
+    },
+    {
+      "start": 331,
+      "end": 347,
+      "kind": "role",
+      "text": "A panel advocate"
+    },
+    {
+      "start": 393,
+      "end": 416,
+      "kind": "statute",
+      "text": "Section 125 of the CrPC"
+    },
+    {
+      "start": 550,
+      "end": 571,
+      "kind": "role",
+      "text": "The taluk coordinator"
+    },
+    {
+      "start": 577,
+      "end": 582,
+      "kind": "district",
+      "text": "Kolar"
+    },
+    {
+      "start": 613,
+      "end": 625,
+      "kind": "event_date",
+      "text": "26 June 2025"
+    }
+  ]
+}

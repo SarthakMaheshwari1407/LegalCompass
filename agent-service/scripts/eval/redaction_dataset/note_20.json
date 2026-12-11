@@ -1,0 +1,48 @@
+{
+  "id": "note_20",
+  "spans": [],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 34,
+      "kind": "district",
+      "text": "Ramanagara"
+    },
+    {
+      "start": 36,
+      "end": 46,
+      "kind": "event_date",
+      "text": "5 May 2024"
+    },
+    {
+      "start": 73,
+      "end": 86,
+      "kind": "event_date",
+      "text": "27 March 2024"
+    },
+    {
+      "start": 88,
+      "end": 95,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 117,
+      "end": 132,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 134,
+      "end": 139,
+      "kind": "institution",
+      "text": "NALSA"
+    },
+    {
+      "start": 164,
+      "end": 176,
+      "kind": "amount",
+      "text": "Rs. 1,50,000"
+    }
+  ]
+}

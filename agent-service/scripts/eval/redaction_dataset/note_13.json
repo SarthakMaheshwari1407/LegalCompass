@@ -1,0 +1,151 @@
+{
+  "id": "note_13",
+  "spans": [
+    {
+      "start": 85,
+      "end": 100,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91 77319 86401"
+    },
+    {
+      "start": 118,
+      "end": 128,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Raju Begum"
+    },
+    {
+      "start": 132,
+      "end": 143,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "49-year-old"
+    },
+    {
+      "start": 401,
+      "end": 430,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#54, 2th Cross, Market Street"
+    },
+    {
+      "start": 432,
+      "end": 447,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Doddamaralavadi"
+    },
+    {
+      "start": 450,
+      "end": 459,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Venkatesh"
+    },
+    {
+      "start": 476,
+      "end": 490,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91-8047028504"
+    },
+    {
+      "start": 510,
+      "end": 521,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "19-year-old"
+    },
+    {
+      "start": 536,
+      "end": 549,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Chikkanahalli"
+    },
+    {
+      "start": 593,
+      "end": 611,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Basavaraj Hosamani"
+    },
+    {
+      "start": 616,
+      "end": 632,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Lakshmamma Yadav"
+    },
+    {
+      "start": 654,
+      "end": 663,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 79/23"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 42,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 44,
+      "end": 51,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 204,
+      "end": 211,
+      "kind": "role",
+      "text": "The PLV"
+    },
+    {
+      "start": 217,
+      "end": 232,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 263,
+      "end": 274,
+      "kind": "event_date",
+      "text": "2 July 2024"
+    },
+    {
+      "start": 277,
+      "end": 282,
+      "kind": "institution",
+      "text": "NALSA"
+    },
+    {
+      "start": 307,
+      "end": 317,
+      "kind": "amount",
+      "text": "Rs. 40,000"
+    },
+    {
+      "start": 319,
+      "end": 322,
+      "kind": "count",
+      "text": "168"
+    },
+    {
+      "start": 666,
+      "end": 684,
+      "kind": "role",
+      "text": "The district judge"
+    },
+    {
+      "start": 730,
+      "end": 753,
+      "kind": "statute",
+      "text": "Section 125 of the CrPC"
+    }
+  ]
+}

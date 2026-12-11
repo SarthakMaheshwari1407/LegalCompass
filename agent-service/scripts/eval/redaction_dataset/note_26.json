@@ -1,0 +1,150 @@
+{
+  "id": "note_26",
+  "spans": [
+    {
+      "start": 281,
+      "end": 291,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "8827609593"
+    },
+    {
+      "start": 293,
+      "end": 328,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "gangamma.kulkarni54@mail.example.in"
+    },
+    {
+      "start": 331,
+      "end": 337,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Ramesh"
+    },
+    {
+      "start": 347,
+      "end": 378,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "raju.kulkarni44@mail.example.in"
+    },
+    {
+      "start": 423,
+      "end": 435,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "982 834 1978"
+    },
+    {
+      "start": 466,
+      "end": 480,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "2624 9797 7417"
+    },
+    {
+      "start": 521,
+      "end": 535,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Manjunath Khan"
+    },
+    {
+      "start": 541,
+      "end": 552,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Tegginakeri"
+    },
+    {
+      "start": 686,
+      "end": 696,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "BLR8592642"
+    },
+    {
+      "start": 732,
+      "end": 761,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#188, 9th Cross, Gandhi Nagar"
+    },
+    {
+      "start": 796,
+      "end": 814,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "Crime No. 107/2023"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 46,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 49,
+      "end": 67,
+      "kind": "role",
+      "text": "The district judge"
+    },
+    {
+      "start": 113,
+      "end": 136,
+      "kind": "statute",
+      "text": "Section 498A of the IPC"
+    },
+    {
+      "start": 162,
+      "end": 177,
+      "kind": "event_date",
+      "text": "17 January 2025"
+    },
+    {
+      "start": 179,
+      "end": 195,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 217,
+      "end": 244,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 572,
+      "end": 588,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 611,
+      "end": 614,
+      "kind": "count",
+      "text": "239"
+    },
+    {
+      "start": 844,
+      "end": 851,
+      "kind": "role",
+      "text": "The PLV"
+    },
+    {
+      "start": 857,
+      "end": 867,
+      "kind": "district",
+      "text": "Ramanagara"
+    },
+    {
+      "start": 898,
+      "end": 913,
+      "kind": "event_date",
+      "text": "9 December 2024"
+    }
+  ]
+}

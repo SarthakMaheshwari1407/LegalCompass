@@ -1,0 +1,90 @@
+{
+  "id": "note_08",
+  "spans": [
+    {
+      "start": 131,
+      "end": 141,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 120/25"
+    },
+    {
+      "start": 197,
+      "end": 207,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "27/06/1962"
+    },
+    {
+      "start": 333,
+      "end": 343,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "DJRPA7904E"
+    },
+    {
+      "start": 446,
+      "end": 456,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KTK5090401"
+    },
+    {
+      "start": 492,
+      "end": 527,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#90, 3th Cross, Basaveshwara Layout"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 29,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 31,
+      "end": 37,
+      "kind": "district",
+      "text": "Haveri"
+    },
+    {
+      "start": 49,
+      "end": 63,
+      "kind": "institution",
+      "text": "The Kolar DLSA"
+    },
+    {
+      "start": 88,
+      "end": 97,
+      "kind": "amount",
+      "text": "Rs. 8,000"
+    },
+    {
+      "start": 245,
+      "end": 248,
+      "kind": "count",
+      "text": "262"
+    },
+    {
+      "start": 278,
+      "end": 293,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 297,
+      "end": 312,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 371,
+      "end": 373,
+      "kind": "count",
+      "text": "12"
+    }
+  ]
+}

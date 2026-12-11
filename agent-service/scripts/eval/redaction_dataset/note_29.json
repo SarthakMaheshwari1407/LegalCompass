@@ -1,0 +1,132 @@
+{
+  "id": "note_29",
+  "spans": [
+    {
+      "start": 71,
+      "end": 86,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Nagaraj Biradar"
+    },
+    {
+      "start": 90,
+      "end": 101,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "59-year-old"
+    },
+    {
+      "start": 162,
+      "end": 181,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mallikarjun Biradar"
+    },
+    {
+      "start": 187,
+      "end": 197,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "22/09/1967"
+    },
+    {
+      "start": 425,
+      "end": 435,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KAR1086122"
+    },
+    {
+      "start": 471,
+      "end": 507,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#197, 7th Cross, Basaveshwara Layout"
+    },
+    {
+      "start": 586,
+      "end": 600,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Venkatesh Naik"
+    },
+    {
+      "start": 606,
+      "end": 615,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Mallapura"
+    },
+    {
+      "start": 674,
+      "end": 684,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mohan Devi"
+    },
+    {
+      "start": 695,
+      "end": 721,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Mahalakshmi Stone Crushers"
+    },
+    {
+      "start": 788,
+      "end": 798,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 172/23"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 68,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 261,
+      "end": 268,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 301,
+      "end": 308,
+      "kind": "role",
+      "text": "The PLV"
+    },
+    {
+      "start": 354,
+      "end": 410,
+      "kind": "statute",
+      "text": "the Protection of Women from Domestic Violence Act, 2005"
+    },
+    {
+      "start": 509,
+      "end": 527,
+      "kind": "role",
+      "text": "The district judge"
+    },
+    {
+      "start": 533,
+      "end": 539,
+      "kind": "district",
+      "text": "Haveri"
+    },
+    {
+      "start": 570,
+      "end": 583,
+      "kind": "event_date",
+      "text": "17 April 2024"
+    },
+    {
+      "start": 635,
+      "end": 651,
+      "kind": "role",
+      "text": "a panel advocate"
+    }
+  ]
+}

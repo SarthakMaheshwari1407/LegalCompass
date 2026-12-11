@@ -1,0 +1,124 @@
+{
+  "id": "note_48",
+  "spans": [
+    {
+      "start": 229,
+      "end": 239,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "BLR1138861"
+    },
+    {
+      "start": 275,
+      "end": 305,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#198, 2th Cross, Market Street"
+    },
+    {
+      "start": 308,
+      "end": 324,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Yellamma Talawar"
+    },
+    {
+      "start": 329,
+      "end": 343,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Fatima Talawar"
+    },
+    {
+      "start": 365,
+      "end": 380,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 54/2025"
+    },
+    {
+      "start": 382,
+      "end": 399,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Chandrakala Hegde"
+    },
+    {
+      "start": 405,
+      "end": 419,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "5 October 1969"
+    },
+    {
+      "start": 553,
+      "end": 563,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "TNXPV2900S"
+    },
+    {
+      "start": 604,
+      "end": 618,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "7881 5264 8307"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 53,
+      "kind": "event_date",
+      "text": "8 May 2025"
+    },
+    {
+      "start": 57,
+      "end": 91,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    },
+    {
+      "start": 100,
+      "end": 103,
+      "kind": "count",
+      "text": "250"
+    },
+    {
+      "start": 133,
+      "end": 138,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 142,
+      "end": 152,
+      "kind": "district",
+      "text": "Ramanagara"
+    },
+    {
+      "start": 179,
+      "end": 193,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 455,
+      "end": 462,
+      "kind": "role",
+      "text": "The PLV"
+    },
+    {
+      "start": 508,
+      "end": 531,
+      "kind": "statute",
+      "text": "Section 498A of the IPC"
+    },
+    {
+      "start": 686,
+      "end": 693,
+      "kind": "role",
+      "text": "the PLV"
+    }
+  ]
+}

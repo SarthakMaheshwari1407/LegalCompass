@@ -1,0 +1,133 @@
+{
+  "id": "note_22",
+  "spans": [
+    {
+      "start": 95,
+      "end": 105,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "ATUPA5666B"
+    },
+    {
+      "start": 211,
+      "end": 221,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Shivakumar"
+    },
+    {
+      "start": 242,
+      "end": 257,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "Crl.P. 181/2024"
+    },
+    {
+      "start": 382,
+      "end": 392,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "HVR6681949"
+    },
+    {
+      "start": 428,
+      "end": 458,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#148, 4th Cross, Market Street"
+    },
+    {
+      "start": 460,
+      "end": 474,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mohan Hosamani"
+    },
+    {
+      "start": 480,
+      "end": 496,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "6 September 1958"
+    },
+    {
+      "start": 533,
+      "end": 539,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Geetha"
+    },
+    {
+      "start": 549,
+      "end": 574,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "roopa.reddy73@example.com"
+    },
+    {
+      "start": 597,
+      "end": 616,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Hanumanthappa Hegde"
+    },
+    {
+      "start": 620,
+      "end": 631,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "27-year-old"
+    },
+    {
+      "start": 718,
+      "end": 728,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "15/02/1996"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 55,
+      "kind": "event_date",
+      "text": "5 March 2024"
+    },
+    {
+      "start": 59,
+      "end": 73,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 133,
+      "end": 140,
+      "kind": "role",
+      "text": "The PLV"
+    },
+    {
+      "start": 186,
+      "end": 209,
+      "kind": "statute",
+      "text": "Section 125 of the CrPC"
+    },
+    {
+      "start": 279,
+      "end": 299,
+      "kind": "role",
+      "text": "The member secretary"
+    },
+    {
+      "start": 305,
+      "end": 320,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 351,
+      "end": 367,
+      "kind": "event_date",
+      "text": "3 September 2024"
+    }
+  ]
+}
