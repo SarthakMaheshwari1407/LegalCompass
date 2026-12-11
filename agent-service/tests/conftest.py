@@ -1,0 +1,30 @@
+"""Shared test setup. Runs before any test module imports the app.
+
+Hard rule: tests never call a real LLM. Setting APP_ENV=test stops
+app/config.py from loading .env files, and AI_PROVIDER=fake routes every
+ai_client call to FakeLLM — so even a machine with a real GEMINI_API_KEY in
+agent-service/.env cannot spend credit from a test run.
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ["APP_ENV"] = "test"
+os.environ["AI_PROVIDER"] = "fake"
+for _key in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"):
+    os.environ.pop(_key, None)
+
+import pytest  # noqa: E402
+
+from app.clients import fake_llm as fake_llm_module  # noqa: E402
+from app.config import settings  # noqa: E402
+
+assert settings.ai_provider == "fake", "tests must run against FakeLLM"
+assert not settings.gemini_api_key, "tests must not see a real Gemini key"
+
+
+@pytest.fixture(autouse=True)
+def fake_llm() -> fake_llm_module.FakeLLM:
+    """A fresh FakeLLM per test: no latency, no random failures, no history."""
+    return fake_llm_module.reset_fake_llm()

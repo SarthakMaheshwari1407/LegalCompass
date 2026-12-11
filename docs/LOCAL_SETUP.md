@@ -29,9 +29,12 @@ cd ..
 # agent-service (FastAPI) in a virtual environment
 cd agent-service
 python -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 cd ..
 ```
+
+`requirements-dev.txt` holds the test-only packages (pytest, pytest-asyncio,
+psycopg). The service itself runs without them.
 
 ## 2. Start local Supabase
 
@@ -163,6 +166,66 @@ Then:
 
 `supabase/schema.sql` is the same end state as all migrations combined, for
 reading the schema in one place. `supabase db reset` uses the migrations.
+
+## Running the tests
+
+Three checks run on every pull request (`.github/workflows/ci.yml`). Run the
+same ones locally before pushing:
+
+```powershell
+# web: lint, then type-check (typecheck runs `next typegen` first)
+cd web
+npm run lint
+npm run typecheck
+cd ..
+
+# agent-service: unit tests + RLS tests
+cd agent-service
+.\.venv\Scripts\python -m pytest -q
+cd ..
+```
+
+What the Python tests cover:
+
+| File | What it checks | Needs |
+|---|---|---|
+| `tests/test_fake_llm.py` | FakeLLM: canned answers, latency, injected errors | nothing |
+| `tests/test_redaction.py` | `chunk_text` and how chunk risk levels decide cleared vs manual review | nothing |
+| `tests/test_similarity_retrieval.py` | vector → lexical → recent fallback for Similar Cases | nothing |
+| `tests/test_rls.py` | what anonymous, reader, unverified org, verified org and admin can select / insert / update | local Supabase running |
+
+Useful variations:
+
+```powershell
+.\.venv\Scripts\python -m pytest -q -m "not db"      # skip the database tests
+.\.venv\Scripts\python -m pytest -q tests/test_rls.py # only the RLS tests
+.\.venv\Scripts\python -m pytest -q -k redaction      # tests whose name contains "redaction"
+```
+
+**Tests never call a real LLM.** `tests/conftest.py` sets `APP_ENV=test`
+(so `.env` files are not loaded at all) and `AI_PROVIDER=fake`, so every AI call
+goes to `app/clients/fake_llm.py`. Your Gemini key is never read during tests.
+
+**The RLS tests don't leave data behind.** Each test creates its users and
+posts inside one transaction and rolls it back. They connect to
+`postgresql://postgres:postgres@127.0.0.1:54322/postgres` (override with
+`RLS_DATABASE_URL`). If Supabase is not running they are *skipped*; in CI,
+`REQUIRE_DB_TESTS=1` makes that a failure instead.
+
+### Running the app on FakeLLM
+
+`AI_PROVIDER=fake` also works for the running service: demos and load tests
+with no key and no cost. Set it in `agent-service/.env`, plus any of:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FAKE_LLM_LATENCY_MS` | `0` | delay added to every AI call |
+| `FAKE_LLM_FAILURE_RATE` | `0` | share of calls that fail, 0.0–1.0 |
+| `FAKE_LLM_ERRORS` | `429` | which errors to inject: any of `timeout,429,500,400` |
+| `FAKE_LLM_SEED` | random | makes the injected failures repeatable |
+
+Answers are placeholders ("Fake title", …), so this is for testing the
+plumbing, not for judging output quality.
 
 ## Troubleshooting
 
