@@ -4,7 +4,6 @@ import { FileUp, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-import { RedactionReviewPanel, type RedactionResult } from "@/components/submissions/RedactionReviewPanel";
 import { Button } from "@/components/ui/Button";
 
 const SOURCE_TYPES = [
@@ -20,16 +19,17 @@ const MAX_BYTES = 15 * 1024 * 1024;
 /**
  * Raw material upload.
  *
- * The authenticated Next.js route owns storage registration and redaction as
- * one operation. This keeps browser storage/CORS failures from looking like a
- * dead button and lets the UI show the actual server-side error.
+ * The authenticated Next.js route stores the file and registers the
+ * submission; the background worker then extracts, redacts and structures it.
+ * Uploading through the route (not straight from the browser to storage)
+ * keeps storage/CORS failures from looking like a dead button and lets the UI
+ * show the actual server-side error.
  */
 export function RawUploadForm() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [sourceType, setSourceType] = useState<(typeof SOURCE_TYPES)[number]["value"]>("session_notes");
-  const [stage, setStage] = useState<"idle" | "uploading" | "redacting">("idle");
-  const [result, setResult] = useState<RedactionResult | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -44,29 +44,29 @@ export function RawUploadForm() {
     }
 
     setError(null);
-    setResult(null);
-    setStage("uploading");
+    setUploading(true);
 
     try {
       const body = new FormData();
       body.set("file", file);
       body.set("source_type", sourceType);
-      setStage("redacting");
 
       const response = await fetch("/api/agent/ingest", {
         method: "POST",
         body,
       });
 
-      const payload = (await response.json()) as RedactionResult & { error?: string };
-      if (!response.ok) throw new Error(payload.error ?? "Redaction failed.");
+      const payload = (await response.json()) as { submission_id?: string; error?: string };
+      if (!response.ok || !payload.submission_id) {
+        throw new Error(payload.error ?? "The upload could not be processed.");
+      }
 
-      setResult(payload);
-      router.refresh();
+      // Accepted: redaction runs in the background. The submission page shows
+      // where it has got to.
+      router.push(`/submissions/${payload.submission_id}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The upload could not be processed.");
-    } finally {
-      setStage("idle");
+      setUploading(false);
     }
   }
 
@@ -116,24 +116,17 @@ export function RawUploadForm() {
 
         {error ? <p className="form-error" role="alert">{error}</p> : null}
 
-        <Button type="submit" disabled={stage !== "idle" || !file}>
+        <Button type="submit" disabled={uploading || !file}>
           <FileUp size={15} aria-hidden="true" />
-          {stage === "uploading"
-            ? "Uploading securely and starting redaction…"
-            : stage === "redacting"
-              ? "Redacting — this can take a minute…"
-              : "Upload and redact"}
+          {uploading ? "Uploading securely…" : "Upload and redact"}
         </Button>
 
-        {stage === "redacting" ? (
-          <p className="raw-upload-progress">
-            Scanning the document for identifiers. Longer transcripts are split
-            into sections and checked separately, so this is not instant.
-          </p>
-        ) : null}
+        <p className="raw-upload-progress">
+          Redaction runs in the background after the upload. Longer transcripts
+          are split into sections and checked separately, so it can take a few
+          minutes; you can leave the page and come back.
+        </p>
       </form>
-
-      {result ? <RedactionReviewPanel result={result} /> : null}
     </div>
   );
 }

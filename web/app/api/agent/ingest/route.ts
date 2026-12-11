@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import {
-  AgentRequestError,
-  AgentUnavailableError,
-  callAgent,
-} from "@/lib/agent/agentClient";
 import { guardAgentRequest } from "@/lib/api/agentGuard";
 import { forbidden } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -151,34 +146,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "The upload could not be registered." }, { status: 400 });
   }
 
-  try {
-    // Synchronous by design: at this scale a job queue is a deliberate
-    // non-goal. Redaction of a long transcript takes tens of seconds, which
-    // is why RawUploadForm shows a progress state rather than a spinner.
-    const result = await callAgent<Record<string, unknown>>("/ingest/redact", {
-      body: { submission_id: submission.id, requester_id: viewer.userId },
-    });
-    return NextResponse.json({ submission_id: submission.id, ...result });
-  } catch (error) {
-    if (error instanceof AgentUnavailableError) {
-      return NextResponse.json(
-        {
-          submission_id: submission.id,
-          error: "The redaction service is not configured. The upload was saved but not redacted.",
-        },
-        { status: 503 },
-      );
-    }
-    if (error instanceof AgentRequestError) {
-      return NextResponse.json(
-        { submission_id: submission.id, error: error.message },
-        { status: error.status },
-      );
-    }
-    console.error("Redaction request failed:", error);
-    return NextResponse.json(
-      { submission_id: submission.id, error: "Redaction could not be completed." },
-      { status: 502 },
-    );
-  }
+  // The insert's trigger has already queued the extract job in the same
+  // transaction; the worker (agent-service `python -m app.worker`) takes it
+  // from here: extract → redact → structure. 202 = accepted, not finished.
+  return NextResponse.json(
+    { submission_id: submission.id, redaction_status: "processing" },
+    { status: 202 },
+  );
 }

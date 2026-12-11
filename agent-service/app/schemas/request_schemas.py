@@ -23,20 +23,6 @@ class StructureRequest(BaseModel):
     source_hint: SourceType | None = None
 
 
-class IngestRedactRequest(BaseModel):
-    """Redact one raw_submissions row in place.
-
-    Only the row id crosses the wire. The service reads storage_path from the
-    database itself rather than accepting a path from the caller — otherwise a
-    compromised proxy could point it at any object in the bucket.
-    """
-
-    submission_id: str = Field(min_length=36, max_length=36)
-    # The signed-in user the web app is acting for. The service checks they
-    # own the submission (or are an admin) instead of trusting the caller.
-    requester_id: str = Field(min_length=36, max_length=36)
-
-
 class SimilarCasesRequest(BaseModel):
     """Find published insights relevant to a described situation."""
 

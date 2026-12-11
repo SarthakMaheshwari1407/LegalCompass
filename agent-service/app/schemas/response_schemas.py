@@ -57,7 +57,7 @@ class StructureResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# /ingest/redact
+# Redaction (the worker's redact stage, app/worker/pipeline.py)
 # ---------------------------------------------------------------------------
 
 
@@ -91,18 +91,6 @@ class RedactionChunkResult(BaseModel):
         description="Confidence that nothing identifying remains."
     )
     residual_note: str | None = None
-
-
-class RedactionResponse(BaseModel):
-    submission_id: str
-    redaction_status: Literal["cleared", "needs_manual_review", "failed"]
-    chunk_count: int
-    findings: list[RedactionFinding]
-    residual_risk: Literal["none", "low", "medium", "high"]
-    reason: str | None = None
-    # The redacted body is returned so the UI can show it immediately; it is
-    # also persisted. The pre-redaction text is never returned by any route.
-    redacted_text: str | None = None
 
 
 # ---------------------------------------------------------------------------
