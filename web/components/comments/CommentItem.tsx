@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowBigDown, ArrowBigUp, CornerDownRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 
@@ -13,9 +13,9 @@ export type CommentNode = {
   authorRole: string | null;
   isAnonymous: boolean;
   isDeleted: boolean;
-  upvotes?: number;
-  downvotes?: number;
-  score?: number;
+  score: number;
+  /** The signed-in viewer's own vote on this comment. */
+  viewerVote: -1 | 0 | 1;
   replies: CommentNode[];
 };
 
@@ -36,71 +36,36 @@ export function CommentItem({
   const [draft, setDraft] = useState("");
   const [anonymous, setAnonymous] = useState(false);
 
-  // Voting state
-  const initialVote = (): -1 | 0 | 1 => {
-    if (typeof window === "undefined") return 0;
-    try {
-      const stored = localStorage.getItem(`otr-comment-vote:${comment.id}`);
-      if (stored === "1") return 1;
-      if (stored === "-1") return -1;
-      return 0;
-    } catch {
-      return 0;
-    }
-  };
-
-  const [vote, setVote] = useState<-1 | 0 | 1>(initialVote);
-  const [score, setScore] = useState<number>(
-    comment.score ?? (comment.upvotes ?? 0) - (comment.downvotes ?? 0)
-  );
-
-  useEffect(() => {
-    setScore(comment.score ?? (comment.upvotes ?? 0) - (comment.downvotes ?? 0));
-  }, [comment.score, comment.upvotes, comment.downvotes]);
-
-  useEffect(() => {
-    const syncVote = () => {
-      try {
-        const stored = localStorage.getItem(`otr-comment-vote:${comment.id}`);
-        if (stored === "1") setVote(1);
-        else if (stored === "-1") setVote(-1);
-        else setVote(0);
-      } catch {
-        // Ignore
-      }
-    };
-    window.addEventListener("storage", syncVote);
-    window.addEventListener("otr-comment-vote-change", syncVote);
-    return () => {
-      window.removeEventListener("storage", syncVote);
-      window.removeEventListener("otr-comment-vote-change", syncVote);
-    };
-  }, [comment.id]);
+  // Votes live in the comment_votes table; the server's numbers win.
+  const [vote, setVote] = useState<-1 | 0 | 1>(comment.viewerVote);
+  const [score, setScore] = useState<number>(comment.score);
+  const [voteError, setVoteError] = useState<string | null>(null);
 
   async function handleVote(targetVote: 1 | -1) {
     const oldVote = vote;
+    const oldScore = score;
     const nextVote: -1 | 0 | 1 = oldVote === targetVote ? 0 : targetVote;
-    const delta = nextVote - oldVote;
 
+    // Optimistic update, rolled back if the server refuses.
     setVote(nextVote);
-    setScore((current) => current + delta);
+    setScore(oldScore + nextVote - oldVote);
+    setVoteError(null);
 
     try {
-      localStorage.setItem(`otr-comment-vote:${comment.id}`, String(nextVote));
-      window.dispatchEvent(new Event("otr-comment-vote-change"));
-
-      await fetch("/api/comments", {
+      const response = await fetch("/api/comments/votes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "vote",
-          comment_id: comment.id,
-          vote: nextVote,
-          prev_vote: oldVote,
-        }),
+        body: JSON.stringify({ comment_id: comment.id, vote: nextVote }),
       });
-    } catch {
-      // Offline fallback
+      const payload = (await response.json()) as { score?: number; error?: string };
+      if (!response.ok || typeof payload.score !== "number") {
+        throw new Error(payload.error ?? "Your vote was not saved.");
+      }
+      setScore(payload.score);
+    } catch (caught) {
+      setVote(oldVote);
+      setScore(oldScore);
+      setVoteError(caught instanceof Error ? caught.message : "Your vote was not saved.");
     }
   }
 
@@ -170,6 +135,8 @@ export function CommentItem({
             ) : null}
           </div>
         ) : null}
+
+        {voteError ? <p className="form-error" role="alert">{voteError}</p> : null}
 
         {replying ? (
           <div className="comment-reply-form">
