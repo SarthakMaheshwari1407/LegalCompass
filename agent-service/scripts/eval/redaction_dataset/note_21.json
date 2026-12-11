@@ -1,0 +1,163 @@
+{
+  "id": "note_21",
+  "spans": [
+    {
+      "start": 134,
+      "end": 146,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Meena Sharma"
+    },
+    {
+      "start": 152,
+      "end": 159,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kalkeri"
+    },
+    {
+      "start": 299,
+      "end": 312,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Sunita Sharma"
+    },
+    {
+      "start": 318,
+      "end": 328,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "27-03-1976"
+    },
+    {
+      "start": 364,
+      "end": 372,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Siddappa"
+    },
+    {
+      "start": 389,
+      "end": 400,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "74356 25857"
+    },
+    {
+      "start": 431,
+      "end": 445,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "9656 9197 0111"
+    },
+    {
+      "start": 486,
+      "end": 503,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Venkatesh Biradar"
+    },
+    {
+      "start": 508,
+      "end": 519,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Roopa Patil"
+    },
+    {
+      "start": 541,
+      "end": 557,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 120/2022"
+    },
+    {
+      "start": 744,
+      "end": 754,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "7570845194"
+    },
+    {
+      "start": 756,
+      "end": 796,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "hanumanthappa.kulkarni79@mail.example.in"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 55,
+      "kind": "event_date",
+      "text": "28 July 2024"
+    },
+    {
+      "start": 59,
+      "end": 77,
+      "kind": "institution",
+      "text": "the District Court"
+    },
+    {
+      "start": 80,
+      "end": 95,
+      "kind": "institution",
+      "text": "The Haveri DLSA"
+    },
+    {
+      "start": 120,
+      "end": 132,
+      "kind": "amount",
+      "text": "Rs. 2,50,000"
+    },
+    {
+      "start": 179,
+      "end": 197,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 248,
+      "end": 266,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 565,
+      "end": 568,
+      "kind": "count",
+      "text": "245"
+    },
+    {
+      "start": 598,
+      "end": 613,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 617,
+      "end": 627,
+      "kind": "district",
+      "text": "Ramanagara"
+    },
+    {
+      "start": 653,
+      "end": 670,
+      "kind": "event_date",
+      "text": "14 September 2025"
+    },
+    {
+      "start": 672,
+      "end": 679,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 701,
+      "end": 706,
+      "kind": "institution",
+      "text": "KSLSA"
+    }
+  ]
+}

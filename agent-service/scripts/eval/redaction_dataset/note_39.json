@@ -1,0 +1,105 @@
+{
+  "id": "note_39",
+  "spans": [
+    {
+      "start": 214,
+      "end": 224,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 200/23"
+    },
+    {
+      "start": 274,
+      "end": 284,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "BESPT4868E"
+    },
+    {
+      "start": 325,
+      "end": 335,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KAR2972621"
+    },
+    {
+      "start": 371,
+      "end": 398,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#151, 1th Cross, Nehru Road"
+    },
+    {
+      "start": 435,
+      "end": 447,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "947 331 6445"
+    },
+    {
+      "start": 449,
+      "end": 474,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "kavya.reddy57@example.com"
+    },
+    {
+      "start": 477,
+      "end": 488,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Mallikarjun"
+    },
+    {
+      "start": 498,
+      "end": 524,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "kavya.sharma17@example.com"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 29,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 31,
+      "end": 36,
+      "kind": "district",
+      "text": "Kolar"
+    },
+    {
+      "start": 54,
+      "end": 56,
+      "kind": "count",
+      "text": "54"
+    },
+    {
+      "start": 86,
+      "end": 100,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 104,
+      "end": 118,
+      "kind": "district",
+      "text": "Chikkaballapur"
+    },
+    {
+      "start": 120,
+      "end": 123,
+      "kind": "count",
+      "text": "190"
+    },
+    {
+      "start": 572,
+      "end": 606,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "id": "note_12",
+  "spans": [
+    {
+      "start": 156,
+      "end": 170,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Sunita Talawar"
+    },
+    {
+      "start": 174,
+      "end": 185,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "20-year-old"
+    },
+    {
+      "start": 272,
+      "end": 282,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "23/07/1972"
+    },
+    {
+      "start": 390,
+      "end": 407,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Lakshmamma Sharma"
+    },
+    {
+      "start": 413,
+      "end": 423,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Bannikoppa"
+    },
+    {
+      "start": 473,
+      "end": 487,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Manjunath Naik"
+    },
+    {
+      "start": 498,
+      "end": 520,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Shree Lakshmi Garments"
+    },
+    {
+      "start": 576,
+      "end": 605,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#240, 6th Cross, Gandhi Nagar"
+    },
+    {
+      "start": 607,
+      "end": 622,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Doddamaralavadi"
+    },
+    {
+      "start": 699,
+      "end": 709,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "HVR8842662"
+    },
+    {
+      "start": 745,
+      "end": 781,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#148, 1th Cross, Basaveshwara Layout"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 58,
+      "kind": "event_date",
+      "text": "13 October 2025"
+    },
+    {
+      "start": 62,
+      "end": 96,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    },
+    {
+      "start": 99,
+      "end": 117,
+      "kind": "institution",
+      "text": "The District Court"
+    },
+    {
+      "start": 142,
+      "end": 154,
+      "kind": "amount",
+      "text": "Rs. 2,50,000"
+    },
+    {
+      "start": 342,
+      "end": 358,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 443,
+      "end": 450,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 649,
+      "end": 663,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "id": "note_14",
+  "spans": [
+    {
+      "start": 71,
+      "end": 85,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "2034 1832 1664"
+    },
+    {
+      "start": 125,
+      "end": 131,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Fatima"
+    },
+    {
+      "start": 141,
+      "end": 171,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "mohan.shetty18@mail.example.in"
+    },
+    {
+      "start": 255,
+      "end": 267,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Fatima Reddy"
+    },
+    {
+      "start": 273,
+      "end": 286,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Chikkanahalli"
+    },
+    {
+      "start": 380,
+      "end": 387,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Savitha"
+    },
+    {
+      "start": 408,
+      "end": 425,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "O.S. No. 274/2022"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 39,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 41,
+      "end": 55,
+      "kind": "event_date",
+      "text": "17 August 2024"
+    },
+    {
+      "start": 207,
+      "end": 212,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 306,
+      "end": 313,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 336,
+      "end": 341,
+      "kind": "institution",
+      "text": "NALSA"
+    },
+    {
+      "start": 366,
+      "end": 378,
+      "kind": "amount",
+      "text": "Rs. 1,50,000"
+    }
+  ]
+}

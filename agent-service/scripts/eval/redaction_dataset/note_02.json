@@ -1,0 +1,127 @@
+{
+  "id": "note_02",
+  "spans": [
+    {
+      "start": 73,
+      "end": 83,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "16-12-1983"
+    },
+    {
+      "start": 114,
+      "end": 124,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Imran Devi"
+    },
+    {
+      "start": 129,
+      "end": 144,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Pushpa Hosamani"
+    },
+    {
+      "start": 166,
+      "end": 176,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 377/24"
+    },
+    {
+      "start": 191,
+      "end": 203,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "558293739091"
+    },
+    {
+      "start": 355,
+      "end": 384,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#50, 3th Cross, Market Street"
+    },
+    {
+      "start": 386,
+      "end": 399,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kenchanahalli"
+    },
+    {
+      "start": 421,
+      "end": 435,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "08375-221 2132"
+    },
+    {
+      "start": 497,
+      "end": 507,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "9988075180"
+    },
+    {
+      "start": 509,
+      "end": 539,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "fatima.patil62@mail.example.in"
+    },
+    {
+      "start": 541,
+      "end": 549,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Gangamma"
+    },
+    {
+      "start": 570,
+      "end": 588,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "Case No. 1102/2021"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 31,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 33,
+      "end": 44,
+      "kind": "event_date",
+      "text": "9 July 2024"
+    },
+    {
+      "start": 268,
+      "end": 279,
+      "kind": "event_date",
+      "text": "2 June 2025"
+    },
+    {
+      "start": 281,
+      "end": 297,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 319,
+      "end": 333,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 609,
+      "end": 612,
+      "kind": "count",
+      "text": "279"
+    }
+  ]
+}

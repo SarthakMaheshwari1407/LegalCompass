@@ -1,0 +1,98 @@
+{
+  "id": "note_42",
+  "spans": [
+    {
+      "start": 133,
+      "end": 144,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "83802 65779"
+    },
+    {
+      "start": 146,
+      "end": 176,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "salim.shetty51@mail.example.in"
+    },
+    {
+      "start": 389,
+      "end": 403,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "08152-299 1260"
+    },
+    {
+      "start": 511,
+      "end": 541,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#122, 4th Cross, Market Street"
+    },
+    {
+      "start": 543,
+      "end": 550,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Sompura"
+    },
+    {
+      "start": 566,
+      "end": 576,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "BLR8644907"
+    },
+    {
+      "start": 612,
+      "end": 638,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#15, 5th Cross, Nehru Road"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 57,
+      "kind": "event_date",
+      "text": "23 August 2025"
+    },
+    {
+      "start": 61,
+      "end": 95,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    },
+    {
+      "start": 206,
+      "end": 222,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 278,
+      "end": 294,
+      "kind": "event_date",
+      "text": "21 February 2024"
+    },
+    {
+      "start": 296,
+      "end": 317,
+      "kind": "role",
+      "text": "the taluk coordinator"
+    },
+    {
+      "start": 339,
+      "end": 366,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 429,
+      "end": 432,
+      "kind": "count",
+      "text": "176"
+    }
+  ]
+}

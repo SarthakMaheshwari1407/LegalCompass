@@ -1,0 +1,107 @@
+{
+  "id": "note_09",
+  "spans": [
+    {
+      "start": 49,
+      "end": 65,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Shanthamma Begum"
+    },
+    {
+      "start": 69,
+      "end": 80,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "71-year-old"
+    },
+    {
+      "start": 176,
+      "end": 187,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "79606 65664"
+    },
+    {
+      "start": 189,
+      "end": 219,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "shanthamma.reddy61@example.com"
+    },
+    {
+      "start": 221,
+      "end": 232,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Mallikarjun"
+    },
+    {
+      "start": 242,
+      "end": 271,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "rekha.hegde69@mail.example.in"
+    },
+    {
+      "start": 359,
+      "end": 368,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Basavaraj"
+    },
+    {
+      "start": 385,
+      "end": 396,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "68303 60746"
+    },
+    {
+      "start": 427,
+      "end": 441,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "7376 9273 6966"
+    },
+    {
+      "start": 502,
+      "end": 515,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "0836-228 4134"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 46,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 301,
+      "end": 303,
+      "kind": "count",
+      "text": "64"
+    },
+    {
+      "start": 333,
+      "end": 338,
+      "kind": "institution",
+      "text": "NALSA"
+    },
+    {
+      "start": 342,
+      "end": 357,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 566,
+      "end": 584,
+      "kind": "institution",
+      "text": "the District Court"
+    }
+  ]
+}

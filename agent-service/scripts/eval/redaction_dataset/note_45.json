@@ -1,0 +1,107 @@
+{
+  "id": "note_45",
+  "spans": [
+    {
+      "start": 83,
+      "end": 89,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Ramesh"
+    },
+    {
+      "start": 106,
+      "end": 116,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "7104475645"
+    },
+    {
+      "start": 208,
+      "end": 222,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "3323 4767 2146"
+    },
+    {
+      "start": 263,
+      "end": 280,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Lakshmamma Shetty"
+    },
+    {
+      "start": 286,
+      "end": 296,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "20/09/1961"
+    },
+    {
+      "start": 332,
+      "end": 337,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Roopa"
+    },
+    {
+      "start": 358,
+      "end": 373,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "Crl.P. 862/2021"
+    },
+    {
+      "start": 414,
+      "end": 428,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "08375-249 5647"
+    },
+    {
+      "start": 547,
+      "end": 558,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Imran Madar"
+    },
+    {
+      "start": 569,
+      "end": 591,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Shree Lakshmi Garments"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 58,
+      "kind": "event_date",
+      "text": "1 February 2024"
+    },
+    {
+      "start": 62,
+      "end": 80,
+      "kind": "institution",
+      "text": "the District Court"
+    },
+    {
+      "start": 134,
+      "end": 136,
+      "kind": "count",
+      "text": "74"
+    },
+    {
+      "start": 455,
+      "end": 476,
+      "kind": "role",
+      "text": "The taluk coordinator"
+    },
+    {
+      "start": 522,
+      "end": 545,
+      "kind": "statute",
+      "text": "Section 125 of the CrPC"
+    }
+  ]
+}

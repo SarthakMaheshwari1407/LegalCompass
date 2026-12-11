@@ -1,0 +1,114 @@
+{
+  "id": "note_07",
+  "spans": [
+    {
+      "start": 135,
+      "end": 145,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "AFZPF1807B"
+    },
+    {
+      "start": 173,
+      "end": 188,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Sunita Hosamani"
+    },
+    {
+      "start": 194,
+      "end": 204,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "19-03-1997"
+    },
+    {
+      "start": 241,
+      "end": 252,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Chandrakala"
+    },
+    {
+      "start": 269,
+      "end": 281,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "678 210 5908"
+    },
+    {
+      "start": 312,
+      "end": 322,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KTK2535600"
+    },
+    {
+      "start": 358,
+      "end": 385,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#181, 7th Cross, Nehru Road"
+    },
+    {
+      "start": 482,
+      "end": 492,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 153/23"
+    },
+    {
+      "start": 522,
+      "end": 537,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Fatima Hosamani"
+    },
+    {
+      "start": 542,
+      "end": 554,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Gangamma Rao"
+    },
+    {
+      "start": 576,
+      "end": 592,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 144/2023"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 29,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 31,
+      "end": 38,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 50,
+      "end": 77,
+      "kind": "institution",
+      "text": "The High Court of Karnataka"
+    },
+    {
+      "start": 102,
+      "end": 114,
+      "kind": "amount",
+      "text": "Rs. 1,50,000"
+    },
+    {
+      "start": 387,
+      "end": 390,
+      "kind": "count",
+      "text": "227"
+    }
+  ]
+}

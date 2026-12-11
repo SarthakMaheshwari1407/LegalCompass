@@ -1,0 +1,74 @@
+{
+  "id": "note_41",
+  "spans": [
+    {
+      "start": 49,
+      "end": 56,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Prakash"
+    },
+    {
+      "start": 73,
+      "end": 84,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "75369 53801"
+    },
+    {
+      "start": 102,
+      "end": 124,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Hanumanthappa Hosamani"
+    },
+    {
+      "start": 130,
+      "end": 140,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "02/07/1968"
+    },
+    {
+      "start": 178,
+      "end": 189,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "52-year-old"
+    },
+    {
+      "start": 204,
+      "end": 214,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Bannikoppa"
+    },
+    {
+      "start": 341,
+      "end": 351,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "KSEPG1537T"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 46,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 284,
+      "end": 299,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 392,
+      "end": 397,
+      "kind": "helpline",
+      "text": "15100"
+    }
+  ]
+}

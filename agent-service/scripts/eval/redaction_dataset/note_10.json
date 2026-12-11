@@ -1,0 +1,66 @@
+{
+  "id": "note_10",
+  "spans": [],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 57,
+      "kind": "event_date",
+      "text": "2 January 2024"
+    },
+    {
+      "start": 61,
+      "end": 66,
+      "kind": "institution",
+      "text": "NALSA"
+    },
+    {
+      "start": 97,
+      "end": 115,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 171,
+      "end": 186,
+      "kind": "event_date",
+      "text": "16 October 2025"
+    },
+    {
+      "start": 188,
+      "end": 195,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 217,
+      "end": 222,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 237,
+      "end": 242,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 291,
+      "end": 293,
+      "kind": "count",
+      "text": "42"
+    },
+    {
+      "start": 323,
+      "end": 328,
+      "kind": "institution",
+      "text": "NALSA"
+    },
+    {
+      "start": 332,
+      "end": 347,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    }
+  ]
+}

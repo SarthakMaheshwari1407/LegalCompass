@@ -1,0 +1,117 @@
+{
+  "id": "note_31",
+  "spans": [
+    {
+      "start": 78,
+      "end": 90,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "080-274 7409"
+    },
+    {
+      "start": 118,
+      "end": 129,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "53-year-old"
+    },
+    {
+      "start": 144,
+      "end": 159,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Doddamaralavadi"
+    },
+    {
+      "start": 517,
+      "end": 553,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#137, 7th Cross, Basaveshwara Layout"
+    },
+    {
+      "start": 555,
+      "end": 564,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Mallapura"
+    },
+    {
+      "start": 566,
+      "end": 579,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Prakash Yadav"
+    },
+    {
+      "start": 584,
+      "end": 595,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Kavya Begum"
+    },
+    {
+      "start": 617,
+      "end": 634,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "Crime No. 58/2023"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 55,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 228,
+      "end": 262,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    },
+    {
+      "start": 286,
+      "end": 302,
+      "kind": "role",
+      "text": "A panel advocate"
+    },
+    {
+      "start": 308,
+      "end": 323,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 354,
+      "end": 369,
+      "kind": "event_date",
+      "text": "14 October 2025"
+    },
+    {
+      "start": 384,
+      "end": 389,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 437,
+      "end": 439,
+      "kind": "count",
+      "text": "52"
+    },
+    {
+      "start": 469,
+      "end": 483,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 487,
+      "end": 494,
+      "kind": "district",
+      "text": "Dharwad"
+    }
+  ]
+}

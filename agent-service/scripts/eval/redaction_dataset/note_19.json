@@ -1,0 +1,84 @@
+{
+  "id": "note_19",
+  "spans": [
+    {
+      "start": 53,
+      "end": 57,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Raju"
+    },
+    {
+      "start": 74,
+      "end": 86,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "923 127 3862"
+    },
+    {
+      "start": 320,
+      "end": 333,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "11 March 1996"
+    },
+    {
+      "start": 383,
+      "end": 393,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "DZUPV6547T"
+    },
+    {
+      "start": 442,
+      "end": 456,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "08152-200 4415"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 29,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 31,
+      "end": 41,
+      "kind": "district",
+      "text": "Ramanagara"
+    },
+    {
+      "start": 117,
+      "end": 122,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 192,
+      "end": 208,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 266,
+      "end": 271,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 482,
+      "end": 489,
+      "kind": "role",
+      "text": "The PLV"
+    },
+    {
+      "start": 535,
+      "end": 591,
+      "kind": "statute",
+      "text": "the Protection of Women from Domestic Violence Act, 2005"
+    }
+  ]
+}

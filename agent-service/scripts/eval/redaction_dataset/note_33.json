@@ -1,0 +1,129 @@
+{
+  "id": "note_33",
+  "spans": [
+    {
+      "start": 288,
+      "end": 298,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "XZDPF8781M"
+    },
+    {
+      "start": 327,
+      "end": 339,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Prakash Naik"
+    },
+    {
+      "start": 350,
+      "end": 372,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Shree Lakshmi Garments"
+    },
+    {
+      "start": 427,
+      "end": 455,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#46, 6th Cross, Gandhi Nagar"
+    },
+    {
+      "start": 457,
+      "end": 470,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Chikkanahalli"
+    },
+    {
+      "start": 594,
+      "end": 612,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "Crime No. 149/2022"
+    },
+    {
+      "start": 655,
+      "end": 665,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KTK7083019"
+    },
+    {
+      "start": 701,
+      "end": 737,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#200, 3th Cross, Basaveshwara Layout"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 57,
+      "kind": "event_date",
+      "text": "8 January 2024"
+    },
+    {
+      "start": 61,
+      "end": 95,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    },
+    {
+      "start": 104,
+      "end": 107,
+      "kind": "count",
+      "text": "227"
+    },
+    {
+      "start": 137,
+      "end": 151,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 155,
+      "end": 162,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 188,
+      "end": 202,
+      "kind": "event_date",
+      "text": "14 August 2025"
+    },
+    {
+      "start": 204,
+      "end": 211,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 233,
+      "end": 267,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    },
+    {
+      "start": 472,
+      "end": 493,
+      "kind": "role",
+      "text": "The taluk coordinator"
+    },
+    {
+      "start": 499,
+      "end": 513,
+      "kind": "district",
+      "text": "Chikkaballapur"
+    },
+    {
+      "start": 544,
+      "end": 559,
+      "kind": "event_date",
+      "text": "4 December 2024"
+    }
+  ]
+}

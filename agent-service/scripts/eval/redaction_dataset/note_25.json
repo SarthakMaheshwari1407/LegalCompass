@@ -1,0 +1,147 @@
+{
+  "id": "note_25",
+  "spans": [
+    {
+      "start": 71,
+      "end": 80,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Basavaraj"
+    },
+    {
+      "start": 90,
+      "end": 119,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "shivakumar.naik16@example.com"
+    },
+    {
+      "start": 142,
+      "end": 157,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Lakshmamma Khan"
+    },
+    {
+      "start": 162,
+      "end": 183,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Hanumanthappa Talawar"
+    },
+    {
+      "start": 205,
+      "end": 215,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 338/24"
+    },
+    {
+      "start": 217,
+      "end": 224,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Nagaraj"
+    },
+    {
+      "start": 241,
+      "end": 252,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "63669 26512"
+    },
+    {
+      "start": 291,
+      "end": 326,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#95, 8th Cross, Basaveshwara Layout"
+    },
+    {
+      "start": 328,
+      "end": 343,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Doddamaralavadi"
+    },
+    {
+      "start": 477,
+      "end": 494,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Yellamma Hosamani"
+    },
+    {
+      "start": 505,
+      "end": 531,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Mahalakshmi Stone Crushers"
+    },
+    {
+      "start": 579,
+      "end": 589,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KAR2889142"
+    },
+    {
+      "start": 625,
+      "end": 654,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#198, 5th Cross, Gandhi Nagar"
+    },
+    {
+      "start": 777,
+      "end": 791,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "6092 9682 8675"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 68,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 373,
+      "end": 391,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 423,
+      "end": 437,
+      "kind": "institution",
+      "text": "The Kolar DLSA"
+    },
+    {
+      "start": 462,
+      "end": 474,
+      "kind": "amount",
+      "text": "Rs. 1,50,000"
+    },
+    {
+      "start": 680,
+      "end": 696,
+      "kind": "event_date",
+      "text": "8 September 2024"
+    },
+    {
+      "start": 698,
+      "end": 705,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 727,
+      "end": 761,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "id": "note_43",
+  "spans": [
+    {
+      "start": 80,
+      "end": 91,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "75-year-old"
+    },
+    {
+      "start": 106,
+      "end": 121,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Doddamaralavadi"
+    },
+    {
+      "start": 165,
+      "end": 177,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Ramesh Gowda"
+    },
+    {
+      "start": 188,
+      "end": 210,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Shree Lakshmi Garments"
+    },
+    {
+      "start": 265,
+      "end": 278,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "0836-269 4672"
+    },
+    {
+      "start": 372,
+      "end": 382,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Abdul Devi"
+    },
+    {
+      "start": 387,
+      "end": 401,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Siddappa Begum"
+    },
+    {
+      "start": 423,
+      "end": 433,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 210/25"
+    },
+    {
+      "start": 496,
+      "end": 507,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Nagaraj Rao"
+    },
+    {
+      "start": 513,
+      "end": 521,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Belagere"
+    },
+    {
+      "start": 571,
+      "end": 581,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Raju Yadav"
+    },
+    {
+      "start": 585,
+      "end": 596,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "22-year-old"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 57,
+      "kind": "event_date",
+      "text": "11 August 2024"
+    },
+    {
+      "start": 61,
+      "end": 75,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 333,
+      "end": 340,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 448,
+      "end": 453,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 541,
+      "end": 548,
+      "kind": "role",
+      "text": "the PLV"
+    }
+  ]
+}

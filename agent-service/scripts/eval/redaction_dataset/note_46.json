@@ -1,0 +1,128 @@
+{
+  "id": "note_46",
+  "spans": [
+    {
+      "start": 60,
+      "end": 72,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "800958677971"
+    },
+    {
+      "start": 132,
+      "end": 161,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#153, 1th Cross, Gandhi Nagar"
+    },
+    {
+      "start": 163,
+      "end": 174,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Tegginakeri"
+    },
+    {
+      "start": 176,
+      "end": 189,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Abdul Biradar"
+    },
+    {
+      "start": 195,
+      "end": 205,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "20-04-1971"
+    },
+    {
+      "start": 277,
+      "end": 291,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91-9740493620"
+    },
+    {
+      "start": 293,
+      "end": 330,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "chandrakala.biradar22@mail.example.in"
+    },
+    {
+      "start": 423,
+      "end": 433,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Shanthamma"
+    },
+    {
+      "start": 450,
+      "end": 462,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "893 008 6256"
+    },
+    {
+      "start": 545,
+      "end": 556,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "51-year-old"
+    },
+    {
+      "start": 571,
+      "end": 584,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kenchanahalli"
+    },
+    {
+      "start": 628,
+      "end": 644,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Basavaraj Shetty"
+    },
+    {
+      "start": 648,
+      "end": 659,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "77-year-old"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 29,
+      "kind": "district",
+      "text": "Kolar"
+    },
+    {
+      "start": 31,
+      "end": 44,
+      "kind": "event_date",
+      "text": "18 March 2025"
+    },
+    {
+      "start": 332,
+      "end": 352,
+      "kind": "role",
+      "text": "The member secretary"
+    },
+    {
+      "start": 398,
+      "end": 421,
+      "kind": "statute",
+      "text": "Section 498A of the IPC"
+    },
+    {
+      "start": 481,
+      "end": 484,
+      "kind": "count",
+      "text": "151"
+    }
+  ]
+}

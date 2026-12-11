@@ -1,0 +1,125 @@
+{
+  "id": "note_27",
+  "spans": [
+    {
+      "start": 142,
+      "end": 171,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#155, 6th Cross, Gandhi Nagar"
+    },
+    {
+      "start": 173,
+      "end": 182,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Mallapura"
+    },
+    {
+      "start": 184,
+      "end": 193,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Raju Devi"
+    },
+    {
+      "start": 199,
+      "end": 209,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "05-08-1974"
+    },
+    {
+      "start": 341,
+      "end": 353,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "729 823 4630"
+    },
+    {
+      "start": 355,
+      "end": 388,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "geetha.hosamani56@mail.example.in"
+    },
+    {
+      "start": 390,
+      "end": 396,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Ramesh"
+    },
+    {
+      "start": 413,
+      "end": 428,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91 97335 19227"
+    },
+    {
+      "start": 524,
+      "end": 538,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "5454 4300 8829"
+    },
+    {
+      "start": 598,
+      "end": 612,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "08375-270 3499"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 29,
+      "kind": "district",
+      "text": "Kolar"
+    },
+    {
+      "start": 31,
+      "end": 46,
+      "kind": "event_date",
+      "text": "17 January 2025"
+    },
+    {
+      "start": 49,
+      "end": 83,
+      "kind": "institution",
+      "text": "The Taluk Legal Services Committee"
+    },
+    {
+      "start": 108,
+      "end": 120,
+      "kind": "amount",
+      "text": "Rs. 2,50,000"
+    },
+    {
+      "start": 259,
+      "end": 264,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 453,
+      "end": 456,
+      "kind": "count",
+      "text": "199"
+    },
+    {
+      "start": 486,
+      "end": 500,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 504,
+      "end": 509,
+      "kind": "district",
+      "text": "Kolar"
+    }
+  ]
+}

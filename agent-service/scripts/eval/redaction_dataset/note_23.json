@@ -1,0 +1,138 @@
+{
+  "id": "note_23",
+  "spans": [
+    {
+      "start": 70,
+      "end": 80,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "8903407774"
+    },
+    {
+      "start": 98,
+      "end": 104,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Anitha"
+    },
+    {
+      "start": 125,
+      "end": 143,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "M.C. No. 1150/2021"
+    },
+    {
+      "start": 291,
+      "end": 301,
+      "category": "ID_NUMBER",
+      "kind": "voter_id",
+      "text": "KTK6322835"
+    },
+    {
+      "start": 337,
+      "end": 367,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#160, 6th Cross, Market Street"
+    },
+    {
+      "start": 369,
+      "end": 377,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Gangamma"
+    },
+    {
+      "start": 394,
+      "end": 409,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91 70583 23811"
+    },
+    {
+      "start": 428,
+      "end": 433,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Rekha"
+    },
+    {
+      "start": 443,
+      "end": 475,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "gangamma.begum20@mail.example.in"
+    },
+    {
+      "start": 624,
+      "end": 639,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "+91 76696 42151"
+    },
+    {
+      "start": 641,
+      "end": 670,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "ramesh.devi81@mail.example.in"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 15,
+      "end": 29,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 31,
+      "end": 36,
+      "kind": "district",
+      "text": "Kolar"
+    },
+    {
+      "start": 177,
+      "end": 182,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 250,
+      "end": 255,
+      "kind": "institution",
+      "text": "NALSA"
+    },
+    {
+      "start": 498,
+      "end": 518,
+      "kind": "role",
+      "text": "The member secretary"
+    },
+    {
+      "start": 564,
+      "end": 587,
+      "kind": "statute",
+      "text": "Section 498A of the IPC"
+    },
+    {
+      "start": 673,
+      "end": 694,
+      "kind": "role",
+      "text": "The taluk coordinator"
+    },
+    {
+      "start": 700,
+      "end": 707,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 738,
+      "end": 751,
+      "kind": "event_date",
+      "text": "4 August 2024"
+    }
+  ]
+}

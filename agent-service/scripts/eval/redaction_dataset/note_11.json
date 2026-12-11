@@ -1,0 +1,135 @@
+{
+  "id": "note_11",
+  "spans": [
+    {
+      "start": 96,
+      "end": 109,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "10 March 1999"
+    },
+    {
+      "start": 140,
+      "end": 156,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Yellamma Biradar"
+    },
+    {
+      "start": 162,
+      "end": 170,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Hosakere"
+    },
+    {
+      "start": 295,
+      "end": 310,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Venkatesh Reddy"
+    },
+    {
+      "start": 315,
+      "end": 332,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Manjunath Talawar"
+    },
+    {
+      "start": 354,
+      "end": 370,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 400/2022"
+    },
+    {
+      "start": 407,
+      "end": 417,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "6682390069"
+    },
+    {
+      "start": 419,
+      "end": 451,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "pushpa.talawar96@mail.example.in"
+    },
+    {
+      "start": 455,
+      "end": 466,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "28-year-old"
+    },
+    {
+      "start": 481,
+      "end": 491,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Bannikoppa"
+    },
+    {
+      "start": 536,
+      "end": 546,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Abdul Devi"
+    },
+    {
+      "start": 552,
+      "end": 562,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "05-04-1992"
+    },
+    {
+      "start": 618,
+      "end": 648,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#202, 2th Cross, Market Street"
+    },
+    {
+      "start": 650,
+      "end": 657,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Sompura"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 58,
+      "kind": "event_date",
+      "text": "8 December 2024"
+    },
+    {
+      "start": 62,
+      "end": 67,
+      "kind": "institution",
+      "text": "KSLSA"
+    },
+    {
+      "start": 190,
+      "end": 211,
+      "kind": "role",
+      "text": "the taluk coordinator"
+    },
+    {
+      "start": 247,
+      "end": 252,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 687,
+      "end": 705,
+      "kind": "role",
+      "text": "the district judge"
+    }
+  ]
+}

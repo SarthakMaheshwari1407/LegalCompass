@@ -1,0 +1,124 @@
+{
+  "id": "note_24",
+  "spans": [
+    {
+      "start": 290,
+      "end": 294,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Raju"
+    },
+    {
+      "start": 311,
+      "end": 322,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "77482 24498"
+    },
+    {
+      "start": 340,
+      "end": 348,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Gangamma"
+    },
+    {
+      "start": 369,
+      "end": 384,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "Crl.P. 278/2022"
+    },
+    {
+      "start": 405,
+      "end": 417,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Rekha Shetty"
+    },
+    {
+      "start": 423,
+      "end": 431,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Hunasagi"
+    },
+    {
+      "start": 509,
+      "end": 523,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "6487 8620 9511"
+    },
+    {
+      "start": 563,
+      "end": 578,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Geetha Hosamani"
+    },
+    {
+      "start": 584,
+      "end": 594,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "5 May 1992"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 56,
+      "kind": "event_date",
+      "text": "13 March 2025"
+    },
+    {
+      "start": 60,
+      "end": 94,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    },
+    {
+      "start": 103,
+      "end": 105,
+      "kind": "count",
+      "text": "91"
+    },
+    {
+      "start": 135,
+      "end": 153,
+      "kind": "institution",
+      "text": "the District Court"
+    },
+    {
+      "start": 157,
+      "end": 164,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 179,
+      "end": 184,
+      "kind": "helpline",
+      "text": "15100"
+    },
+    {
+      "start": 226,
+      "end": 253,
+      "kind": "institution",
+      "text": "The High Court of Karnataka"
+    },
+    {
+      "start": 278,
+      "end": 287,
+      "kind": "amount",
+      "text": "Rs. 8,000"
+    },
+    {
+      "start": 451,
+      "end": 472,
+      "kind": "role",
+      "text": "the taluk coordinator"
+    }
+  ]
+}

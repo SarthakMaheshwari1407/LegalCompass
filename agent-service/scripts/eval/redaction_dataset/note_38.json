@@ -1,0 +1,142 @@
+{
+  "id": "note_38",
+  "spans": [
+    {
+      "start": 282,
+      "end": 287,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Salim"
+    },
+    {
+      "start": 297,
+      "end": 327,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "sunita.gowda88@mail.example.in"
+    },
+    {
+      "start": 414,
+      "end": 429,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Manjunath Patil"
+    },
+    {
+      "start": 435,
+      "end": 443,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Belagere"
+    },
+    {
+      "start": 509,
+      "end": 520,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "32-year-old"
+    },
+    {
+      "start": 535,
+      "end": 542,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kalkeri"
+    },
+    {
+      "start": 587,
+      "end": 597,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Shivakumar"
+    },
+    {
+      "start": 618,
+      "end": 636,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "M.C. No. 2350/2024"
+    },
+    {
+      "start": 676,
+      "end": 686,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "JMTPS2804R"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 59,
+      "kind": "event_date",
+      "text": "19 December 2025"
+    },
+    {
+      "start": 63,
+      "end": 90,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 99,
+      "end": 102,
+      "kind": "count",
+      "text": "297"
+    },
+    {
+      "start": 132,
+      "end": 147,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 151,
+      "end": 158,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 160,
+      "end": 178,
+      "kind": "role",
+      "text": "The district judge"
+    },
+    {
+      "start": 224,
+      "end": 280,
+      "kind": "statute",
+      "text": "the Protection of Women from Domestic Violence Act, 2005"
+    },
+    {
+      "start": 376,
+      "end": 391,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 463,
+      "end": 484,
+      "kind": "role",
+      "text": "the taluk coordinator"
+    },
+    {
+      "start": 714,
+      "end": 734,
+      "kind": "role",
+      "text": "The member secretary"
+    },
+    {
+      "start": 740,
+      "end": 747,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 778,
+      "end": 790,
+      "kind": "event_date",
+      "text": "25 June 2024"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "note_37",
+  "spans": [
+    {
+      "start": 167,
+      "end": 183,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 235/2024"
+    },
+    {
+      "start": 215,
+      "end": 226,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "19-year-old"
+    },
+    {
+      "start": 241,
+      "end": 251,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Bannikoppa"
+    },
+    {
+      "start": 456,
+      "end": 465,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Venkatesh"
+    },
+    {
+      "start": 486,
+      "end": 502,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "Crl.P. 2046/2024"
+    },
+    {
+      "start": 640,
+      "end": 651,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "70694 45228"
+    },
+    {
+      "start": 653,
+      "end": 683,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "mohan.sharma88@mail.example.in"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 59,
+      "kind": "event_date",
+      "text": "16 November 2025"
+    },
+    {
+      "start": 63,
+      "end": 81,
+      "kind": "institution",
+      "text": "the District Court"
+    },
+    {
+      "start": 84,
+      "end": 98,
+      "kind": "institution",
+      "text": "The Lok Adalat"
+    },
+    {
+      "start": 123,
+      "end": 133,
+      "kind": "amount",
+      "text": "Rs. 25,000"
+    },
+    {
+      "start": 320,
+      "end": 336,
+      "kind": "event_date",
+      "text": "13 November 2025"
+    },
+    {
+      "start": 338,
+      "end": 356,
+      "kind": "role",
+      "text": "the district judge"
+    },
+    {
+      "start": 378,
+      "end": 392,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 419,
+      "end": 433,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 552,
+      "end": 573,
+      "kind": "role",
+      "text": "the taluk coordinator"
+    }
+  ]
+}

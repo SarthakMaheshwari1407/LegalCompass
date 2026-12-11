@@ -1,0 +1,125 @@
+{
+  "id": "note_16",
+  "spans": [
+    {
+      "start": 162,
+      "end": 173,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "74-year-old"
+    },
+    {
+      "start": 188,
+      "end": 203,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Doddamaralavadi"
+    },
+    {
+      "start": 343,
+      "end": 355,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "080-261 2459"
+    },
+    {
+      "start": 401,
+      "end": 436,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#46, 7th Cross, Basaveshwara Layout"
+    },
+    {
+      "start": 438,
+      "end": 451,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Chikkanahalli"
+    },
+    {
+      "start": 453,
+      "end": 468,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Geetha Hosamani"
+    },
+    {
+      "start": 474,
+      "end": 487,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kenchanahalli"
+    },
+    {
+      "start": 564,
+      "end": 574,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "09/03/1970"
+    },
+    {
+      "start": 704,
+      "end": 712,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 9/22"
+    },
+    {
+      "start": 756,
+      "end": 770,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "5237 2518 6813"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 43,
+      "end": 58,
+      "kind": "event_date",
+      "text": "13 October 2024"
+    },
+    {
+      "start": 62,
+      "end": 76,
+      "kind": "institution",
+      "text": "the Lok Adalat"
+    },
+    {
+      "start": 79,
+      "end": 95,
+      "kind": "role",
+      "text": "A panel advocate"
+    },
+    {
+      "start": 101,
+      "end": 116,
+      "kind": "district",
+      "text": "Bengaluru Urban"
+    },
+    {
+      "start": 147,
+      "end": 158,
+      "kind": "event_date",
+      "text": "28 May 2025"
+    },
+    {
+      "start": 272,
+      "end": 299,
+      "kind": "institution",
+      "text": "the High Court of Karnataka"
+    },
+    {
+      "start": 507,
+      "end": 514,
+      "kind": "role",
+      "text": "the PLV"
+    },
+    {
+      "start": 633,
+      "end": 640,
+      "kind": "role",
+      "text": "the PLV"
+    }
+  ]
+}

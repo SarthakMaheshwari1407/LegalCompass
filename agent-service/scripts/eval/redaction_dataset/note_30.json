@@ -1,0 +1,24 @@
+{
+  "id": "note_30",
+  "spans": [],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 55,
+      "kind": "institution",
+      "text": "the Kolar DLSA"
+    },
+    {
+      "start": 86,
+      "end": 102,
+      "kind": "role",
+      "text": "a panel advocate"
+    },
+    {
+      "start": 147,
+      "end": 152,
+      "kind": "helpline",
+      "text": "15100"
+    }
+  ]
+}

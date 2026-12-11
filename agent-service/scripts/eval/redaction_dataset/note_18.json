@@ -1,0 +1,121 @@
+{
+  "id": "note_18",
+  "spans": [
+    {
+      "start": 59,
+      "end": 76,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Shivakumar Shetty"
+    },
+    {
+      "start": 82,
+      "end": 95,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kurubarahalli"
+    },
+    {
+      "start": 245,
+      "end": 276,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#92, 4th Cross, Ambedkar Colony"
+    },
+    {
+      "start": 278,
+      "end": 286,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Hunasagi"
+    },
+    {
+      "start": 432,
+      "end": 444,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mohan Sharma"
+    },
+    {
+      "start": 449,
+      "end": 463,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Manjunath Khan"
+    },
+    {
+      "start": 485,
+      "end": 500,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 91/2022"
+    },
+    {
+      "start": 503,
+      "end": 514,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Salim Begum"
+    },
+    {
+      "start": 525,
+      "end": 544,
+      "category": "ORGANISATION",
+      "kind": "employer",
+      "text": "Annapurna Rice Mill"
+    },
+    {
+      "start": 605,
+      "end": 615,
+      "category": "DATE_OF_BIRTH",
+      "kind": "dob",
+      "text": "16/11/1971"
+    },
+    {
+      "start": 646,
+      "end": 661,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Manjunath Hegde"
+    },
+    {
+      "start": 665,
+      "end": 676,
+      "category": "DATE_OF_BIRTH",
+      "kind": "age",
+      "text": "58-year-old"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 41,
+      "end": 56,
+      "kind": "institution",
+      "text": "the Haveri DLSA"
+    },
+    {
+      "start": 115,
+      "end": 136,
+      "kind": "role",
+      "text": "the taluk coordinator"
+    },
+    {
+      "start": 184,
+      "end": 202,
+      "kind": "institution",
+      "text": "the District Court"
+    },
+    {
+      "start": 317,
+      "end": 338,
+      "kind": "role",
+      "text": "the taluk coordinator"
+    },
+    {
+      "start": 370,
+      "end": 373,
+      "kind": "count",
+      "text": "127"
+    }
+  ]
+}

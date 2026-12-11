@@ -1,0 +1,107 @@
+{
+  "id": "note_03",
+  "spans": [
+    {
+      "start": 46,
+      "end": 51,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Meena"
+    },
+    {
+      "start": 68,
+      "end": 78,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "7469353946"
+    },
+    {
+      "start": 131,
+      "end": 142,
+      "category": "PHONE",
+      "kind": "mobile",
+      "text": "86056 71109"
+    },
+    {
+      "start": 144,
+      "end": 171,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "abdul.rao34@mail.example.in"
+    },
+    {
+      "start": 356,
+      "end": 367,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Mohan Hegde"
+    },
+    {
+      "start": 372,
+      "end": 384,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Fatima Madar"
+    },
+    {
+      "start": 406,
+      "end": 422,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR No. 223/2023"
+    },
+    {
+      "start": 424,
+      "end": 429,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Roopa"
+    },
+    {
+      "start": 439,
+      "end": 469,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "lakshmamma.patil57@example.com"
+    },
+    {
+      "start": 506,
+      "end": 520,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "5449 6405 2158"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 30,
+      "kind": "district",
+      "text": "Haveri"
+    },
+    {
+      "start": 32,
+      "end": 43,
+      "kind": "event_date",
+      "text": "1 June 2025"
+    },
+    {
+      "start": 173,
+      "end": 191,
+      "kind": "role",
+      "text": "The district judge"
+    },
+    {
+      "start": 237,
+      "end": 293,
+      "kind": "statute",
+      "text": "the Protection of Women from Domestic Violence Act, 2005"
+    },
+    {
+      "start": 309,
+      "end": 314,
+      "kind": "helpline",
+      "text": "15100"
+    }
+  ]
+}

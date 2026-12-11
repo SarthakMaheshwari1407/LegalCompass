@@ -1,0 +1,115 @@
+{
+  "id": "note_49",
+  "spans": [
+    {
+      "start": 71,
+      "end": 83,
+      "category": "PHONE",
+      "kind": "landline",
+      "text": "080-277 1453"
+    },
+    {
+      "start": 109,
+      "end": 120,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Mallikarjun"
+    },
+    {
+      "start": 130,
+      "end": 158,
+      "category": "EMAIL",
+      "kind": "email",
+      "text": "yellamma.yadav65@example.com"
+    },
+    {
+      "start": 181,
+      "end": 194,
+      "category": "PERSON",
+      "kind": "first_name",
+      "text": "Hanumanthappa"
+    },
+    {
+      "start": 215,
+      "end": 233,
+      "category": "CASE_NUMBER",
+      "kind": "court_case",
+      "text": "O.S. No. 2968/2024"
+    },
+    {
+      "start": 274,
+      "end": 284,
+      "category": "ID_NUMBER",
+      "kind": "pan",
+      "text": "SKAPM6183N"
+    },
+    {
+      "start": 332,
+      "end": 368,
+      "category": "LOCATION",
+      "kind": "address",
+      "text": "#191, 8th Cross, Basaveshwara Layout"
+    },
+    {
+      "start": 370,
+      "end": 383,
+      "category": "LOCATION",
+      "kind": "village",
+      "text": "Kurubarahalli"
+    },
+    {
+      "start": 468,
+      "end": 480,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Anitha Begum"
+    },
+    {
+      "start": 485,
+      "end": 500,
+      "category": "PERSON",
+      "kind": "name",
+      "text": "Pushpa Hosamani"
+    },
+    {
+      "start": 522,
+      "end": 531,
+      "category": "CASE_NUMBER",
+      "kind": "fir",
+      "text": "FIR 74/22"
+    },
+    {
+      "start": 546,
+      "end": 558,
+      "category": "ID_NUMBER",
+      "kind": "aadhaar",
+      "text": "883109966069"
+    }
+  ],
+  "negatives": [
+    {
+      "start": 24,
+      "end": 31,
+      "kind": "district",
+      "text": "Dharwad"
+    },
+    {
+      "start": 33,
+      "end": 48,
+      "kind": "event_date",
+      "text": "13 January 2024"
+    },
+    {
+      "start": 410,
+      "end": 444,
+      "kind": "institution",
+      "text": "the Taluk Legal Services Committee"
+    },
+    {
+      "start": 598,
+      "end": 601,
+      "kind": "count",
+      "text": "204"
+    }
+  ]
+}
