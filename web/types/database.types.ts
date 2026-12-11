@@ -212,6 +212,9 @@ type IngestionJob = {
   locked_by: string | null;
   lease_until: string | null;
   last_error: string | null;
+  /** last manual requeue from the admin queue */
+  requeued_by: string | null;
+  requeued_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -368,6 +371,8 @@ export type Database = {
           | "locked_by"
           | "lease_until"
           | "last_error"
+          | "requeued_by"
+          | "requeued_at"
           | "created_at"
           | "updated_at"
         >
@@ -410,6 +415,18 @@ export type Database = {
         > & { submission_id: string; org_id: string };
         Relationships: [];
       };
+      /** Queue health; admins see every job, others only their own. */
+      ingestion_queue_stats: {
+        Row: {
+          queued: number;
+          running: number;
+          waiting_review: number;
+          dead: number;
+          /** how long the longest-waiting due job has been due */
+          oldest_due_seconds: number;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       match_posts: {
@@ -432,6 +449,8 @@ export type Database = {
         Args: { p_bucket: string; p_limit: number; p_window_seconds: number };
         Returns: Array<{ allowed: boolean; retry_after_seconds: number }>;
       };
+      /** Admin only. False when the job isn't dead or was rejected in review. */
+      requeue_ingestion_job: { Args: { p_job_id: number }; Returns: boolean };
     };
     Enums: {
       user_role: UserRole;
