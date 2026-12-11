@@ -967,3 +967,70 @@ jobs, defence in depth.
    after N days, writes an audit event for each purge, and reschedules
    itself, with retries and visibility from the queue. A test proves a
    31-day-old item is purged and a 5-day-old one is kept.
+
+## 2026-12-11 — Step 12: Pipeline benchmark (simulated LLM)
+
+**What changed:** `agent-service/scripts/benchmark/pipeline_bench.py` runs
+the real queue and worker processes against Postgres, with FakeLLM sleeping
+2 s per call. For each configuration it:
+- enqueues a burst of synthetic documents;
+- runs P worker processes × S slots until every document is final;
+- reads every timestamp back from the database: throughput, p50/p95/p99
+  upload→draft, retries, dead jobs.
+
+Results and analysis are in `docs/BENCHMARKS.md`, clearly labelled as
+simulated latency.
+
+**What it measured** (200 docs, 2 s per call):
+- 13.8 docs/min on 1 slot, up to 114.1 on 2 processes × 4;
+- each configuration reached 82–98% of the theoretical ceiling;
+- with 20% of calls returning 429: 40.3 docs/min, p95 186 s (vs 103 s), 128
+  retries, zero dead jobs.
+
+**Concepts used:** throughput vs latency, Little's law intuition (a
+burst's median latency is about half the drain time), theoretical ceiling
+(latency × sequential calls), percentiles, horizontal scaling (processes
+vs slots), backoff tail, benchmark hygiene (same workload, labelled
+simulation, exact commands, machine specs).
+
+**Why this design:**
+- *Simulate only the LLM.* Real model latency is noisy, costs money and is
+  rate-limited (Step 13 hit the free-tier quota), so it would hide what the
+  benchmark is for: the system around the model. Everything else (Postgres,
+  SKIP LOCKED, leases, encryption, the PII detector) is real.
+- *Worker processes, not just more coroutines.* Comparing 1×8 with 2×4
+  shows whether one Python process is a limit.
+- *Measure from the database.* Upload and finish times come from the rows
+  themselves, so the measurement doesn't depend on the orchestrator's
+  clock or polling interval.
+- *Start from a ceiling.* About 4 s of model calls in sequence per
+  document gives about 15 docs/min per slot. Comparing measured to ceiling
+  turns raw numbers into "how much overhead does our code add" (2–18%).
+
+**What I got wrong, and fixed.** Each configuration used a different random
+seed, so the document mix varied between runs (10–24 of 200 went to
+review). The comparison still holds roughly, but it isn't like-for-like.
+The script now uses one seed for every configuration. The doc says so
+rather than presenting the numbers as cleaner than they are.
+
+**Alternatives considered:** Locust or k6 against the HTTP upload endpoint
+(measures the web tier, not the pipeline); real Gemini calls (cost, quota,
+noise); in-process coroutines only (would miss the multi-process effect);
+Poisson arrivals instead of a burst (more realistic latency per upload, but
+a burst gives a clean throughput measurement; left as a follow-up).
+
+**Likely interview questions:**
+1. *What's the bottleneck in your pipeline?*
+   Model latency × calls in sequence per document: about 4 s per document
+   per slot, so about 15 docs/min per slot. Our code runs at 82–98% of that
+   ceiling. To go faster: more slots up to the provider's rate limit, fewer
+   sequential calls per document, or a faster model.
+2. *Why does p50 latency look so high?*
+   All 200 documents arrived at once, so most of the time is waiting in the
+   queue: the median document waits for about half the backlog. Processing
+   itself is about 4 s.
+3. *What happens when the provider starts returning 429s?*
+   Measured with 20% 429s: throughput fell by 65% and the tail grew because
+   of exponential backoff with jitter, but no job died and every document
+   finished. Checkpoints keep each retry to just the failed chunks. Next
+   step: honour Retry-After and share a token bucket across workers.

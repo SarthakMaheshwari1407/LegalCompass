@@ -324,10 +324,11 @@ def main() -> int:
         runs.append((args.failure_config, args.failure_rate))
 
     results = []
-    for index, (config, failure_rate) in enumerate(runs):
+    for config, failure_rate in runs:
         processes, slots = (int(x) for x in config.lower().split("x"))
+        # Same seed for every run: every configuration processes the same documents.
         results.append(run_config(processes, slots, args.docs, args.latency_ms, failure_rate,
-                                  args.seed + index * 1000, args.timeout_minutes * 60))
+                                  args.seed, args.timeout_minutes * 60))
 
     print("\n| config | slots | docs/min | p50 s | p95 s | p99 s | retries | review | dead |")
     print("|---|---|---|---|---|---|---|---|---|")
