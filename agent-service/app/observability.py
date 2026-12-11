@@ -56,12 +56,35 @@ LLM_CALLS = Counter(
 )
 
 
+LLM_TOKENS = Counter(
+    "llm_tokens_total",
+    "Tokens sent to and received from the model.",
+    ["direction"],  # input, output
+)
+LLM_COST = Counter(
+    "llm_estimated_cost_usd_total",
+    "Estimated model cost in USD, from the configured per-token prices.",
+)
+BREAKER_STATE = Gauge(
+    "llm_circuit_breaker_state",
+    "Circuit breaker per model: 0 closed, 1 half-open, 2 open.",
+    ["model"],
+)
+LIBRARY_CACHE = Counter(
+    "library_answer_cache_total",
+    "Ask-the-library semantic cache lookups.",
+    ["result"],  # hit, miss
+)
+
+
 def llm_outcome(error: BaseException | None) -> str:
     """Bucket a model call's result for llm_calls_total."""
     if error is None:
         return "ok"
     if isinstance(error, TimeoutError):
         return "timeout"
+    if type(error).__name__ == "AIUnavailable":
+        return "circuit_open"
     code = getattr(error, "code", None) or getattr(error, "status_code", None)
     if code == 429:
         return "rate_limited"

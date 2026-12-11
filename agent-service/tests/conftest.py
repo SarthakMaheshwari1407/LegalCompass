@@ -30,7 +30,11 @@ assert not settings.gemini_api_key, "tests must not see a real Gemini key"
 
 @pytest.fixture(autouse=True)
 def fake_llm() -> fake_llm_module.FakeLLM:
-    """A fresh FakeLLM per test: no latency, no random failures, no history."""
+    """A fresh FakeLLM per test (no latency, failures or history), and closed
+    circuit breakers, so failures injected by one test can't leak into the next."""
+    from app.clients.ai_client import reset_breakers
+
+    reset_breakers()
     return fake_llm_module.reset_fake_llm()
 
 
