@@ -10,9 +10,11 @@ const schema = z.object({
 });
 
 /**
- * Mark a raw submission's redaction as cleared after an admin has reviewed it.
- * The redaction guard trigger lets only privileged actors (admins, the
- * service role) change redaction_status.
+ * Mark a raw submission's redaction as cleared after an admin has reviewed it,
+ * recording who cleared it and when. Only submissions the redaction pass
+ * flagged for manual review can be cleared — a failed or still-processing
+ * one has no redacted text to approve. The redaction guard trigger lets only
+ * privileged actors (admins, the service role) change these columns.
  */
 export async function POST(request: Request) {
   const viewer = await getViewer();
@@ -26,12 +28,20 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("raw_submissions")
-    .update({ redaction_status: "cleared" })
+    .update({
+      redaction_status: "cleared",
+      reviewed_by: viewer.userId,
+      reviewed_at: new Date().toISOString(),
+    })
     .eq("id", parsed.data.id)
-    .select("id, redaction_status");
+    .eq("redaction_status", "needs_manual_review")
+    .select("id");
   if (error) return databaseError("admin ingest", error);
   if (!data || data.length === 0) {
-    return NextResponse.json({ error: "That submission does not exist." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Only submissions awaiting manual review can be cleared." },
+      { status: 409 },
+    );
   }
 
   return NextResponse.json({ ok: true, cleared: true });
