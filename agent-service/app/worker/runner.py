@@ -26,8 +26,8 @@ from psycopg_pool import AsyncConnectionPool
 
 from app.config import settings
 from app.worker.errors import PermanentJobError
-from app.worker.handlers import HANDLERS, Handler
 from app.worker.jobs import (
+    Handler,
     Job,
     Stage,
     claim_job,
@@ -71,12 +71,12 @@ class Worker:
         self,
         pool: AsyncConnectionPool,
         *,
-        handlers: dict[Stage, Handler] | None = None,
+        handlers: dict[Stage, Handler],
         config: WorkerConfig | None = None,
         worker_id: str | None = None,
     ):
         self.pool = pool
-        self.handlers = handlers if handlers is not None else HANDLERS
+        self.handlers = handlers
         self.config = config or WorkerConfig()
         self.worker_id = worker_id or default_worker_id()
         self._stopping = asyncio.Event()

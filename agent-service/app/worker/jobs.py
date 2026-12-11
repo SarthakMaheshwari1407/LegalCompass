@@ -38,7 +38,8 @@ ResultWriter = Callable[[AsyncConnection], Awaitable[None]]
 @dataclass(frozen=True)
 class Job:
     id: int
-    submission_id: UUID
+    # None only for embed_post jobs, which belong to a post
+    submission_id: UUID | None
     post_id: UUID | None
     stage: Stage
     attempts: int
@@ -64,6 +65,10 @@ class StageOutcome:
     # set by the structure stage once it has created the draft post
     post_id: UUID | None = None
     final_status: Literal["succeeded", "waiting_review"] = "succeeded"
+
+
+# A stage handler: takes the claimed job, returns what to save (or raises).
+Handler = Callable[[Job], Awaitable[StageOutcome]]
 
 
 FENCE = (
