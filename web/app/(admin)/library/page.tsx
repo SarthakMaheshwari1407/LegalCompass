@@ -1,9 +1,8 @@
 import { CheckCircle2, Clock3, LibraryBig, XCircle } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { ModerationQueueTable } from "@/components/admin/ModerationQueueTable";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import type { ModerationPost } from "@/types/moderation";
 
 export const metadata: Metadata = { title: "Central insight library" };
@@ -24,46 +23,15 @@ function organizationName(row: LibraryRow) {
     : row.organization.org_name;
 }
 
-import { MOCK_POSTS, MOCK_PENDING_MODERATION } from "@/lib/data/mockData";
-
 export default async function InsightLibraryPage() {
-  let hasError = false;
-  let rows: LibraryRow[] = [
-    ...MOCK_POSTS.map((p) => ({
-      id: p.id,
-      title: p.title,
-      problem: p.problem,
-      key_takeaway: p.keyTakeaway,
-      status: "approved" as const,
-      created_at: p.createdAt,
-      organization: { org_name: p.organization.name },
-    })),
-    ...MOCK_PENDING_MODERATION.map((m) => ({
-      id: m.id,
-      title: m.title,
-      problem: m.problem,
-      key_takeaway: m.keyTakeaway,
-      status: m.status,
-      created_at: m.createdAt,
-      organization: { org_name: m.organizationName },
-    })),
-  ];
-
-  if (hasSupabasePublicEnv()) {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("posts")
-        .select("id,title,problem,key_takeaway,status,created_at,organization:organizations(org_name)")
-        .order("created_at", { ascending: false });
-
-      if (!error && data && data.length > 0) {
-        rows = data as unknown as LibraryRow[];
-      }
-    } catch {
-      // Use mock rows
-    }
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("posts")
+    .select("id,title,problem,key_takeaway,status,created_at,organization:organizations(org_name)")
+    .order("created_at", { ascending: false });
+  if (error) console.error("InsightLibraryPage:", error);
+  const hasError = Boolean(error);
+  const rows = (data ?? []) as unknown as LibraryRow[];
 
   const pending: ModerationPost[] = rows
     .filter((row) => row.status === "pending" || row.status === "changes_requested")

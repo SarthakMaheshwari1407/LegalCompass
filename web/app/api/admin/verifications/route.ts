@@ -1,68 +1,77 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { forbidden, getViewer, unauthorized } from "@/lib/auth/session";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
-import { StoreAPI } from "@/lib/data/store";
+
+import { parseJson } from "@/lib/api/parse";
+import { databaseError, forbidden, getViewer } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({
-  id: z.string().min(1),
-  approve: z.boolean().optional(),
-  action: z.enum(["approve", "reject"]).optional(),
-  profileId: z.string().optional(),
-  requestType: z.enum(["organization", "peer_reviewer"]).optional(),
-  orgName: z.string().optional(),
-  description: z.string().optional(),
+  id: z.string().uuid("A valid request id is required."),
+  approve: z.boolean(),
 });
 
+/**
+ * Approve or reject a pending verification request.
+ *
+ * Who is being verified, and as what, is read from the stored request row —
+ * never from the request body — so an admin's click can only ever affect the
+ * applicant who actually filed that request.
+ */
 export async function POST(request: Request) {
   const viewer = await getViewer();
-  if (!viewer || !viewer.isAdmin) {
+  if (!viewer?.isAdmin) {
     return forbidden("Admin privilege is required to verify organizations.");
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  const parsed = await parseJson(request, schema);
+  if (!parsed.ok) return parsed.response;
+  const { id, approve } = parsed.data;
+
+  const supabase = await createClient();
+  const { data: verification, error: readError } = await supabase
+    .from("verification_requests")
+    .select("id, profile_id, request_type, payload, status")
+    .eq("id", id)
+    .maybeSingle();
+  if (readError) return databaseError("admin verifications read", readError);
+  if (!verification) {
+    return NextResponse.json({ error: "That request does not exist." }, { status: 404 });
+  }
+  if (verification.status !== "pending") {
+    return NextResponse.json({ error: "That request has already been decided." }, { status: 409 });
   }
 
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid verification decision parameters." }, { status: 422 });
+  const now = new Date().toISOString();
+  const { error: decideError } = await supabase
+    .from("verification_requests")
+    .update({ status: approve ? "verified" : "rejected", reviewed_by: viewer.userId, reviewed_at: now })
+    .eq("id", id);
+  if (decideError) return databaseError("admin verifications decide", decideError);
+
+  if (approve && verification.request_type === "organization") {
+    const payload = (verification.payload ?? {}) as { org_name?: string; description?: string };
+    const { error: orgError } = await supabase.from("organizations").upsert({
+      id: verification.profile_id,
+      org_name: payload.org_name?.trim() || "Verified organization",
+      description: payload.description ?? null,
+      verified: true,
+      verified_at: now,
+    });
+    if (orgError) return databaseError("admin verifications organization", orgError);
+
+    const { error: roleError } = await supabase
+      .from("profiles")
+      .update({ role: "org" })
+      .eq("id", verification.profile_id);
+    if (roleError) return databaseError("admin verifications role", roleError);
   }
 
-  const { id, approve, action, profileId, requestType, orgName, description } = parsed.data;
-  const isApproved = approve !== undefined ? approve : action === "approve";
-
-  // Always update in-memory store
-  StoreAPI.decideVerification(id, isApproved);
-
-  if (hasSupabasePublicEnv() && profileId) {
-    try {
-      const supabase = await createClient();
-      await supabase
-        .from("verification_requests")
-        .update({
-          status: approve ? "verified" : "rejected",
-          reviewed_by: viewer.userId,
-          reviewed_at: new Date().toISOString(),
-        })
-        .eq("id", id);
-
-      if (approve && requestType === "organization") {
-        await supabase.from("organizations").upsert({
-          id: profileId,
-          org_name: orgName || "Verified Organization",
-          description: description ?? null,
-          verified: true,
-          verified_at: new Date().toISOString(),
-        });
-        await supabase.from("profiles").update({ role: "org" }).eq("id", profileId);
-      }
-    } catch (err) {
-      console.error("Supabase verification update fallback:", err);
-    }
+  if (approve && verification.request_type === "peer_reviewer") {
+    const { error: reviewerError } = await supabase
+      .from("profiles")
+      .update({ role: "reviewer", reviewer_status: "verified" })
+      .eq("id", verification.profile_id);
+    if (reviewerError) return databaseError("admin verifications reviewer", reviewerError);
   }
 
   return NextResponse.json({ ok: true, approved: approve });

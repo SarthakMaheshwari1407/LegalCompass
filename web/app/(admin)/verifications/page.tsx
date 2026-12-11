@@ -1,47 +1,35 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import {
   VerificationQueue,
   type VerificationRequestRow,
 } from "@/components/admin/VerificationQueue";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Verifications" };
 
-import { MOCK_VERIFICATION_REQUESTS } from "@/lib/data/mockData";
-
 export default async function VerificationsPage() {
-  let rows: VerificationRequestRow[] = MOCK_VERIFICATION_REQUESTS;
-  let hasError = false;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("verification_requests")
+    .select("id, profile_id, request_type, payload, created_at, profile:profiles!verification_requests_profile_id_fkey(display_name)")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true });
+  if (error) console.error("VerificationsPage:", error);
+  const hasError = Boolean(error);
 
-  if (hasSupabasePublicEnv()) {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("verification_requests")
-        .select("id, profile_id, request_type, payload, created_at, profile:profiles(display_name)")
-        .eq("status", "pending")
-        .order("created_at", { ascending: true });
-
-      if (!error && data && data.length > 0) {
-        rows = data.map((row) => {
-          const profile = row.profile as { display_name: string } | Array<{ display_name: string }> | null;
-          const resolved = Array.isArray(profile) ? profile[0] : profile;
-          return {
-            id: row.id as string,
-            profileId: row.profile_id as string,
-            requestType: row.request_type as VerificationRequestRow["requestType"],
-            displayName: resolved?.display_name ?? "Applicant",
-            payload: (row.payload ?? {}) as Record<string, unknown>,
-            createdAt: row.created_at as string,
-          };
-        });
-      }
-    } catch {
-      // Use mock rows
-    }
-  }
+  const rows: VerificationRequestRow[] = (data ?? []).map((row) => {
+    const profile = row.profile as { display_name: string } | Array<{ display_name: string }> | null;
+    const resolved = Array.isArray(profile) ? profile[0] : profile;
+    return {
+      id: row.id,
+      profileId: row.profile_id,
+      requestType: row.request_type as VerificationRequestRow["requestType"],
+      displayName: resolved?.display_name ?? "Applicant",
+      payload: (row.payload ?? {}) as Record<string, unknown>,
+      createdAt: row.created_at,
+    };
+  });
 
   return (
     <div className="admin-page">

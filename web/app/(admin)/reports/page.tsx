@@ -1,41 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Reports" };
 
-import { MOCK_REPORTS } from "@/lib/data/mockData";
-
 export default async function ReportsPage() {
-  let rows: Array<{
-    id: string;
-    target_kind: string;
-    target_id: string;
-    reason: string;
-    description: string | null;
-    status: string;
-    created_at: string;
-  }> = MOCK_REPORTS;
-  let hasError = false;
-
-  if (hasSupabasePublicEnv()) {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("reports")
-        .select("id, target_kind, target_id, reason, description, status, created_at")
-        .eq("status", "open")
-        .order("created_at", { ascending: true });
-
-      if (!error && data && data.length > 0) {
-        rows = data as unknown as typeof rows;
-      }
-    } catch {
-      // Use mock reports
-    }
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("reports")
+    .select("id, target_kind, target_id, reason, description, status, created_at")
+    .eq("status", "open")
+    .order("created_at", { ascending: true });
+  if (error) console.error("ReportsPage:", error);
+  const hasError = Boolean(error);
+  const rows = data ?? [];
 
   return (
     <div className="admin-page">
