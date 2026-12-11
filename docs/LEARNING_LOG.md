@@ -1111,3 +1111,98 @@ causes (queue length), provisioning as code.
    The age of the oldest due job (the backlog symptom), any dead jobs, a
    high share of LLM calls rate-limited or failing, and lost leases. Not
    raw queue length.
+
+## 2026-12-11 — Step 15: Ask the whole library, with verified citations
+
+**What changed:**
+- **Ask the library** (`/ask`): a question answered from every approved
+  insight the viewer may see.
+- **Retrieval:** vector + Postgres full-text search, fused with Reciprocal
+  Rank Fusion; every candidate is checked with the same visibility rules as
+  RLS (`access.can_see_post`).
+- **Answering:** the model drafts claims citing `post_id:field` labels.
+- **Verification:**
+  1. citations must point at excerpts we actually showed;
+  2. a second, cheap model call checks each claim against its cited text;
+  3. unsupported claims are removed, and if none survive the reader is told
+     there's no reliable answer.
+- **Guardrails:** someone describing their own emergency gets the DLSA /
+  15100 helpline, not case studies; every answer carries a
+  not-legal-advice notice.
+- **Streaming:** progress events, then the verified claims, as NDJSON.
+- **Evaluation:** 20 synthetic insights, 52 questions, `run_rag_eval.py`
+  (fake / retrieval-only / real), and a CI test.
+- 16 new Python tests and 5 new web tests.
+
+**Concepts used:** hybrid search, Reciprocal Rank Fusion, retrieval-augmented
+generation, grounded citations, claim-level verification (LLM-as-judge),
+authorisation-aware retrieval, guardrails, NDJSON streaming, recall@k,
+planted-error evaluation.
+
+**Why this design:**
+- *Why RRF.* Vector scores (cosine) and full-text scores (ts_rank) live on
+  different scales; adding them is meaningless. RRF uses only ranks, sum of
+  1 / (60 + rank), so it needs no tuning, and a post found by both
+  searches rises to the top. Vector search catches paraphrase; full-text
+  catches exact names and acronyms (DLSA, POCSO, 1930).
+- *Why claims, not free text.* A structured list of claims, each with
+  citations, can be checked one by one. Free text with inline [1] markers
+  has to be parsed, and unsupported sentences can't be removed cleanly.
+- *Two checks, cheapest first.*
+  - A citation is valid only if it's a label we showed. That single test
+    rejects invented post ids, empty fields and posts the reader can't see,
+    with no model call.
+  - Then one batched model call judges support for all remaining claims.
+  - Anything without a verdict counts as unsupported: fail closed.
+- *Why we don't stream raw tokens.* Streaming the model's words would show
+  claims before they were checked. The endpoint streams progress while it
+  works, then only verified claims. It's slower to first word, but nothing
+  unverified is ever shown.
+- *Visibility in retrieval.* The service reads with an RLS-bypassing key,
+  so it re-applies the RLS rules itself. The members-only insight in the
+  eval set proves it never leaks, and a test fails if the check is removed.
+- *Guardrail cost asymmetry.* A false positive costs a reader one helpline
+  message; a false negative could leave someone in danger reading case
+  studies. So the rule is conservative, and the model's own flag is a
+  second layer.
+- *One flow, two adapters.* The API reads through Supabase REST, the eval
+  and CI through psycopg; both run the same SQL functions, so the code the
+  eval measures is the code that serves users.
+
+**Measured:**
+- real hybrid retrieval: recall@5 1.00 on 44 questions, 0 visibility
+  violations, 0 false emergencies;
+- scripted model (CI): every planted false claim caught, 0 genuine claims
+  removed.
+
+Real answer quality is **not measured yet** (Gemini free-tier quota).
+
+The eval surfaced a real gap: retrieval always returns 5 posts, even for
+unrelated questions, so declining relies entirely on the model and the
+verifier. A minimum-similarity threshold would be a cheap first filter.
+
+**Alternatives considered:**
+- weighted score blending (needs normalisation and tuning);
+- a cross-encoder re-ranker (another model to host);
+- NLI models for support checking (more setup, weaker on Indian legal-aid
+  terms);
+- token streaming with after-the-fact retractions (users read the wrong
+  claim first);
+- logging library questions in `rag_chat_logs` (that table is per-post; not
+  added yet).
+
+**Likely interview questions:**
+1. *What is Reciprocal Rank Fusion and why use it for hybrid search?*
+   Each result list contributes 1 / (k + rank) per item, and the totals
+   are sorted. It merges rankings without comparing incompatible scores,
+   needs almost no tuning, and rewards documents both searches agree on.
+2. *How do you stop a RAG system from inventing things?*
+   Answer only from provided excerpts, require a citation on every claim,
+   check citations deterministically (they must be excerpts you showed),
+   then check support with a second model call, and drop anything
+   unsupported. If nothing survives, say so instead of answering. Then
+   measure it, e.g. by planting false claims and checking they're caught.
+3. *How do you make sure RAG doesn't leak documents a user can't see?*
+   Filter by the user's permissions at retrieval time, before anything
+   reaches the prompt, with the same rules as the database's row-level
+   security, and test it with a document that must never appear.
