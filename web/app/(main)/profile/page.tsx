@@ -2,43 +2,40 @@ import {
   BadgeCheck,
   Building2,
   CircleUserRound,
-  FileCheck2,
   LogOut,
   ShieldCheck,
   Sparkles,
   UserCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { cookies } from "next/headers";
 
 import { SectionShell } from "@/components/layout/SectionShell";
 import { Button } from "@/components/ui/Button";
 import { getViewer } from "@/lib/auth/session";
-import { StoreAPI } from "@/lib/data/store";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function ProfilePage() {
+  // The proxy requires a session for this page.
   const viewer = await getViewer();
-  const cookieStore = await cookies();
-  const demoCookie = cookieStore.get("otr_session")?.value;
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = viewer?.userId ?? "";
 
-  let sessionName = "Community Reader";
-  let sessionEmail = "reader@seed.outlawedotr.local";
-  let sessionRole = viewer?.role ?? "individual";
-  let isVerified = true;
-
-  if (demoCookie) {
-    try {
-      const parsed = JSON.parse(demoCookie);
-      if (parsed.email) sessionEmail = parsed.email;
-      if (parsed.name) sessionName = parsed.name;
-      if (parsed.role) sessionRole = parsed.role;
-      if (parsed.verified !== undefined) isVerified = Boolean(parsed.verified);
-    } catch {
-      // Ignore
-    }
+  const [profile, organization, pins] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
+    supabase.from("organizations").select("verified").eq("id", userId).maybeSingle(),
+    supabase.from("pins").select("post_id", { count: "exact", head: true }).eq("user_id", userId),
+  ]);
+  for (const result of [profile, organization, pins]) {
+    if (result.error) console.error("ProfilePage:", result.error);
   }
 
-  const pinnedCount = StoreAPI.getPinnedPostIds(viewer?.userId).length;
+  const sessionName = profile.data?.display_name ?? "Member";
+  const sessionEmail = (claimsData?.claims?.email as string | undefined) ?? "";
+  const sessionRole = viewer?.role ?? "individual";
+  // Only organizations go through verification; null = not applicable.
+  const isVerified = sessionRole === "org" ? Boolean(organization.data?.verified) : null;
+  const pinnedCount = pins.count ?? 0;
 
   return (
     <SectionShell
@@ -59,13 +56,13 @@ export default async function ProfilePage() {
                 <span className={`status-label status-${sessionRole === "admin" ? "approved" : sessionRole === "org" ? "verified" : "pending"}`}>
                   {sessionRole === "admin" ? "Platform Administrator" : sessionRole === "org" ? "Verified Organization" : "Reader / Member"}
                 </span>
-                {isVerified ? (
+                {isVerified === true ? (
                   <span className="profile-verified-tag">
                     <BadgeCheck size={14} /> Verified Account
                   </span>
-                ) : (
+                ) : isVerified === false ? (
                   <span className="profile-unverified-tag">Pending Verification</span>
-                )}
+                ) : null}
               </div>
             </div>
           </div>
@@ -120,7 +117,7 @@ export default async function ProfilePage() {
               </div>
               <p>Submit insights, upload raw case files for PII redaction, join discussions.</p>
               <Link href="/organization-login" className="button button-secondary button-sm">
-                Switch to Organization (KSLSA) →
+                Switch to Organization →
               </Link>
             </div>
 

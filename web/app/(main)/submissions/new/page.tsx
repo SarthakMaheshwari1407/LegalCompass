@@ -3,55 +3,11 @@ import Link from "next/link";
 
 import { SectionShell } from "@/components/layout/SectionShell";
 import { RawUploadForm } from "@/components/submissions/RawUploadForm";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Upload raw material" };
 
 export default async function NewSubmissionPage() {
-  if (!hasSupabasePublicEnv()) {
-    const mockPrevious = [
-      {
-        id: "sub-101",
-        original_filename: "haveri_plv_field_interviews_aug2026.docx",
-        redaction_status: "needs_manual_review",
-        created_at: "2026-08-22T08:15:00.000Z",
-      },
-      {
-        id: "sub-102",
-        original_filename: "transgender_community_legal_aid_audit.pdf",
-        redaction_status: "needs_manual_review",
-        created_at: "2026-08-22T14:40:00.000Z",
-      },
-    ];
-
-    return (
-      <SectionShell
-        eyebrow="Haveri DLSA"
-        title="Upload raw session material"
-        description="Session notes, a transcript, or a slide deck. It is redacted before anyone reviews it."
-      >
-        <RawUploadForm />
-
-        <section className="submission-history">
-          <h3>Your recent uploads</h3>
-          <ul>
-            {mockPrevious.map((row) => (
-              <li key={row.id}>
-                <Link href={`/submissions/${row.id}`}>
-                  {row.original_filename}
-                </Link>
-                <span className={`status-label status-${row.redaction_status}`}>
-                  {String(row.redaction_status).replace(/_/g, " ")}
-                </span>
-                <time>{new Date(row.created_at).toLocaleDateString("en-IN")}</time>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </SectionShell>
-    );
-  }
-
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const userId = claimsData?.claims?.sub;
