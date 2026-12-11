@@ -164,11 +164,12 @@ async def complete_job(
     return True
 
 
-# Stages that run before a post exists. If one of them dies, the upload as a
-# whole has failed; if embed_post dies, the post is fine and only its vector is
-# missing (Similar Cases falls back to lexical search), so the submission's
-# redaction verdict is left alone.
-_STAGES_THAT_FAIL_THE_SUBMISSION = ("extract", "redact", "structure")
+# Stages whose failure means the upload has no usable redaction. Later stages
+# leave the submission's verdict alone: if structure dies, the redaction is
+# still cleared (and a requeued structure job needs it to be); if embed_post
+# dies, only the post's vector is missing (Similar Cases falls back to
+# lexical search). The job itself records the failure either way.
+_STAGES_THAT_FAIL_THE_SUBMISSION = ("extract", "redact")
 
 
 async def fail_job(
