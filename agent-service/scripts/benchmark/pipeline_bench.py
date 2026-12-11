@@ -269,7 +269,8 @@ def run_config(processes: int, slots: int, docs: int, latency_ms: int, failure_r
         for worker in workers:
             if worker.poll() is None:
                 worker.kill()
-        conn.execute("delete from auth.users where id = %s", [org_id])  # cascades everything
+        conn.execute("delete from llm_usage where org_id = %s", [org_id])
+        conn.execute("delete from auth.users where id = %s", [org_id])  # cascades the rest
         conn.close()
         Path(stop_file).unlink(missing_ok=True)
 

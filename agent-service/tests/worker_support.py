@@ -132,6 +132,9 @@ class Seed:
             )
 
     def cleanup(self) -> None:
+        # Usage rows outlive a deleted org on purpose (spend history); a
+        # test's own rows are removed so runs don't pile them up.
+        self.conn.execute("delete from llm_usage where org_id = %s", [self.org_id])
         self.conn.execute("delete from auth.users where id = %s", [self.org_id])
         if getattr(self, "admin_id", None):
             self.conn.execute("delete from auth.users where id = %s", [self.admin_id])
