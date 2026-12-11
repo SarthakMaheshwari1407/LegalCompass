@@ -19,12 +19,19 @@ import contextlib
 import logging
 import os
 import socket
+import time
 import uuid
 from dataclasses import dataclass
 
 from psycopg_pool import AsyncConnectionPool
 
 from app.config import settings
+from app.observability import (
+    JOB_DURATION,
+    JOBS_PROCESSED,
+    reset_job_context,
+    set_job_context,
+)
 from app.worker.errors import PermanentJobError
 from app.worker.jobs import (
     Handler,
@@ -123,12 +130,41 @@ class Worker:
 
     # ----- one job -------------------------------------------------------
 
-    async def run_job(self, job: Job) -> None:
+    async def run_job(self, job: Job) -> str:
+        """Run one claimed job and record what happened. Returns the outcome:
+        succeeded, waiting_review, retry, dead, lost_lease or released."""
+        # Every log line from here on, including from the handler's tasks
+        # (created below, so they copy this context), carries these fields.
+        token = set_job_context(
+            job_id=job.id,
+            submission_id=str(job.submission_id) if job.submission_id else None,
+            post_id=str(job.post_id) if job.post_id else None,
+            stage=job.stage,
+            attempt=job.attempts,
+            worker_id=self.worker_id,
+        )
+        started = time.perf_counter()
+        outcome = "error"  # recording the outcome itself failed (e.g. database down)
+        try:
+            outcome = await self._run(job)
+            return outcome
+        finally:
+            seconds = time.perf_counter() - started
+            JOBS_PROCESSED.labels(stage=job.stage, outcome=outcome).inc()
+            JOB_DURATION.labels(stage=job.stage).observe(seconds)
+            log.info(
+                "job %s finished: %s",
+                job.id,
+                outcome,
+                extra={"outcome": outcome, "duration_ms": round(seconds * 1000)},
+            )
+            reset_job_context(token)
+
+    async def _run(self, job: Job) -> str:
         if job.attempts > job.max_attempts:
             # Only reachable when leases kept expiring (the worker crashed or
             # hung on every attempt), so no failure was ever recorded.
-            await self._fail(job, PermanentJobError("lease expired on every attempt"))
-            return
+            return await self._fail(job, PermanentJobError("lease expired on every attempt"))
 
         work = asyncio.create_task(self.handlers[job.stage](job))
         lease_lost = asyncio.Event()
@@ -144,28 +180,26 @@ class Worker:
                 # Shutting down mid-job: give it a little time to finish.
                 await asyncio.wait({work}, timeout=self.config.shutdown_grace_seconds)
             if not work.done():
-                await self._release(job, work)
-                return
-            await self._settle(job, work, lease_lost)
+                return await self._release(job, work)
+            return await self._settle(job, work, lease_lost)
         finally:
             stopping.cancel()
             if heartbeat is not None:
                 heartbeat.cancel()
 
-    async def _settle(self, job: Job, work: asyncio.Task, lease_lost: asyncio.Event) -> None:
+    async def _settle(self, job: Job, work: asyncio.Task, lease_lost: asyncio.Event) -> str:
         """Record a finished handler: complete, fail, or (lease lost) nothing."""
         if work.cancelled():
             if lease_lost.is_set():
                 log.warning("job %s: lease lost mid-run, handler cancelled", job.id)
-            return
+            return "lost_lease"
 
         error = work.exception()
         if error is not None:
-            await self._fail(job, error)
-            return
+            return await self._fail(job, error)
 
         outcome = work.result()
-        await complete_job(
+        saved = await complete_job(
             self.pool,
             job,
             result_writer=outcome.write,
@@ -173,22 +207,25 @@ class Worker:
             post_id=outcome.post_id,
             final_status=outcome.final_status,
         )
+        return outcome.final_status if saved else "lost_lease"
 
-    async def _release(self, job: Job, work: asyncio.Task) -> None:
+    async def _release(self, job: Job, work: asyncio.Task) -> str:
         work.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await work
         released = await release_job(self.pool, job)
         log.info("job %s: released on shutdown (%s)", job.id, "ok" if released else "lease already lost")
+        return "released" if released else "lost_lease"
 
-    async def _fail(self, job: Job, error: BaseException) -> None:
-        await fail_job(
+    async def _fail(self, job: Job, error: BaseException) -> str:
+        status = await fail_job(
             self.pool,
             job,
             error,
             backoff_base=self.config.backoff_base_seconds,
             backoff_cap=self.config.backoff_cap_seconds,
         )
+        return {"queued": "retry", "dead": "dead", "lost": "lost_lease"}[status]
 
     async def _heartbeat(self, job: Job, work: asyncio.Task, lease_lost: asyncio.Event) -> None:
         assert self.config.heartbeat_seconds
