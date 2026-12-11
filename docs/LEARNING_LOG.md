@@ -38,3 +38,43 @@ they say every AI route checks the session; most don't).
    `getViewer()` trusted an unsigned, JavaScript-readable cookie containing the
    user's role, so anyone could set `role: "admin"` and pass the admin API
    checks. The fix is to only trust the server-verified Supabase session.
+
+## 2026-12-11 — Step 2: Run everything locally
+
+**What changed:** The whole stack now runs on one laptop: local Supabase in
+Docker (`npx supabase start`), agent-service on :8000, the public portal on
+:3000 and the admin portal on :3001. `.env.example` files point at the local
+stack, `seed.py` reads the same env files as agent-service, and
+`docs/LOCAL_SETUP.md` has the exact PowerShell commands. Verified with
+`/health`, a reader login showing seeded posts, and an admin login showing the
+moderation queue.
+
+**Concepts used:** database migrations (ordered, append-only schema changes),
+`supabase db reset` (rebuild from migrations + seed), service-role key vs
+publishable key, environment-based configuration, shared-secret
+service-to-service auth.
+
+**Why this design:** A local stack means experiments can't damage shared data
+and anyone can rebuild the exact same database from Git in one command. The
+migrations already applied cleanly in order, so no reordering was needed;
+`schema.sql` stays as a readable copy of the end state.
+
+**Alternatives considered:** Developing against the hosted hackathon
+Supabase project (forbidden: shared data, real partner material) or a plain
+Postgres container (would lose Supabase Auth, Storage and the
+`auth.uid()` functions that the RLS policies depend on).
+
+**Likely interview questions:**
+1. *Why migrations instead of editing one schema file?*
+   Migrations are an ordered history: each environment knows which ones it
+   has applied and only runs the new ones, so production can be upgraded
+   without dropping data. One big file only works for brand-new databases.
+2. *Why do web and agent-service use different Supabase keys?*
+   The web app uses the publishable key plus the user's session, so RLS
+   protects every query. agent-service uses the secret (service-role) key
+   because it must do things no user may do (e.g. write redaction results);
+   that key bypasses RLS, so it must never reach the browser.
+3. *How does agent-service know a request really comes from the web app?*
+   Both share a random `INTERNAL_API_KEY`; agent-service compares the
+   `X-Internal-Key` header with `secrets.compare_digest` (constant-time, so
+   the comparison time doesn't leak how many characters matched).
