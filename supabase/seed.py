@@ -27,11 +27,11 @@ repo-root .env and then agent-service/.env (later wins), or your shell:
 
     SUPABASE_URL
     SUPABASE_SERVICE_ROLE_KEY   # service role, NOT anon — this script bypasses RLS on purpose
-    OPENAI_API_KEY              # optional — omit and posts seed without embeddings
+    GEMINI_API_KEY              # optional — omit and posts seed without embeddings
 
-IMPORTANT: whichever embedding model this script uses (text-embedding-3-small
-below) MUST be the exact same model agent-service uses when embedding a
-user's query for Similar Cases, or similarity scores will be silently wrong.
+Embeddings: after seeding, approved posts are embedded with
+agent-service's own backfill (app.services.embeddings), so the model and
+vector size come from the one definition in agent-service/app/config.py.
 """
 
 import json
@@ -51,7 +51,6 @@ load_dotenv(PROJECT_ROOT / "agent-service" / ".env", override=True)
 
 SUPABASE_URL = os.environ["SUPABASE_URL"]
 SUPABASE_SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 SEED_PASSWORD = os.environ.get("SEED_PASSWORD", "ChangeMe123!seed")
 
 SEED_NAMESPACE = uuid.UUID("d7b1f0a0-1111-4c9a-9d3e-abcdefabcdef")
@@ -68,15 +67,6 @@ CASE_IMAGES = {
 }
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
-
-
-def get_embedding(text: str) -> list[float] | None:
-    if not OPENAI_API_KEY:
-        return None
-    from openai import OpenAI
-    client = OpenAI(api_key=OPENAI_API_KEY)
-    response = client.embeddings.create(model="text-embedding-3-small", input=text)
-    return response.data[0].embedding
 
 
 # ---------------------------------------------------------------------------
@@ -657,24 +647,19 @@ def seed_posts(org_ids: dict[str, str], admin_id: str) -> None:
             print(f"Kept existing: {post['title']} — {org_name} [{status}]")
             continue
 
-        embedding_source = f"{post['title']}. {post['problem']} {post['key_takeaway']}"
-        embedding = get_embedding(embedding_source)
 
         row = {k: v for k, v in post.items() if k != "org_key"}
         row["id"] = pid
         row["org_id"] = org_id
         if post["title"] in CASE_IMAGES:
             row["image_url"] = CASE_IMAGES[post["title"]]
-        if embedding is not None:
-            row["embedding"] = embedding
         if post["status"] == "approved":
             row["approved_by"] = admin_id
             row["approved_at"] = datetime.now(timezone.utc).isoformat()
 
         supabase.table("posts").insert(row).execute()
-        note = "" if embedding is not None else " (no embedding)"
         org_name = ORGS[post["org_key"]]["name"]
-        print(f"Seeded: {post['title']} — {org_name} [{post['status']}]{note}")
+        print(f"Seeded: {post['title']} — {org_name} [{post['status']}]")
 
 
 # ---------------------------------------------------------------------------
@@ -761,6 +746,21 @@ def seed_discussions(org_ids: dict[str, str], reviewer_id: str) -> None:
         print(f"Peer reviews: {title} ({len(reviews)})")
 
 
+def embed_approved_posts() -> None:
+    """Embed approved posts with agent-service's shared embedding code."""
+    import asyncio
+    import sys
+
+    sys.path.insert(0, str(PROJECT_ROOT / "agent-service"))
+    from app.config import settings
+    from app.services.embeddings import backfill_missing_embeddings
+
+    if not settings.embeddings_enabled:
+        print("GEMINI_API_KEY not set — skipping embeddings (similar cases will use lexical search).")
+        return
+    asyncio.run(backfill_missing_embeddings())
+
+
 if __name__ == "__main__":
     print("Seeding OUTLAWED OTR demo data...")
     admin_id = seed_admin()
@@ -769,6 +769,7 @@ if __name__ == "__main__":
     org_ids = seed_organizations()
     seed_posts(org_ids, admin_id)
     seed_discussions(org_ids, reviewer_id)
+    embed_approved_posts()
     print("Done.")
     print(
         "\nThree access surfaces are seeded: reader@seed.outlawedotr.local, "
