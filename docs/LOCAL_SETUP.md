@@ -1,0 +1,165 @@
+# Local setup (Windows, PowerShell)
+
+From a fresh clone to all three processes running against a **local**
+Supabase stack. Never point any of this at the shared hackathon project.
+
+## 0. Prerequisites (once)
+
+| Tool | Check | Notes |
+|---|---|---|
+| Docker Desktop | `docker info` | Must be **running** — local Supabase runs in containers |
+| Node.js 20+ | `node --version` | Also provides `npx`, used to run the Supabase CLI |
+| Python 3.11+ | `python --version` | |
+| Git, GitHub CLI | `git --version`, `gh auth status` | |
+
+The Supabase CLI does not need a separate install: every command below runs
+it with `npx supabase@latest`.
+
+## 1. Clone and install dependencies
+
+```powershell
+git clone https://github.com/SarthakMaheshwari1407/LegalCompass.git legalcompass
+cd legalcompass
+
+# web (Next.js)
+cd web
+npm ci
+cd ..
+
+# agent-service (FastAPI) in a virtual environment
+cd agent-service
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+cd ..
+```
+
+## 2. Start local Supabase
+
+```powershell
+npx supabase@latest start
+```
+
+The first run downloads the Docker images (several minutes). It then applies
+every file in `supabase/migrations/` in order. When it finishes, print the
+local URLs and keys:
+
+```powershell
+npx supabase@latest status -o env
+```
+
+You need `API_URL`, `PUBLISHABLE_KEY` and `SECRET_KEY` from that output.
+Studio (a web UI for the database) is at http://127.0.0.1:54323.
+
+## 3. Create the env files
+
+Both files are git-ignored. Generate one shared secret for the web ↔
+agent-service connection:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+```powershell
+Copy-Item agent-service\.env.example agent-service\.env
+Copy-Item web\.env.example web\.env.local
+```
+
+Edit **`agent-service/.env`**:
+
+| Variable | Value |
+|---|---|
+| `SUPABASE_URL` | `http://127.0.0.1:54321` |
+| `SUPABASE_SERVICE_ROLE_KEY` | `SECRET_KEY` from `supabase status` |
+| `GEMINI_API_KEY` | your own key from https://aistudio.google.com |
+| `INTERNAL_API_KEY` | the secret you generated |
+
+Edit **`web/.env.local`**:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` from `supabase status` |
+| `INTERNAL_API_KEY` | the **same** secret |
+
+Leave optional keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) empty, not as
+placeholders — any non-empty value is treated as a real key.
+
+## 4. Seed demo data
+
+```powershell
+.\agent-service\.venv\Scripts\python supabase\seed.py
+```
+
+This creates (password for all: `ChangeMe123!seed`, override with
+`SEED_PASSWORD`):
+
+| Account | Role |
+|---|---|
+| `admin.outlawedindia@seed.outlawedotr.local` | admin |
+| `reader@seed.outlawedotr.local` | individual (reader) |
+| KSLSA, Haveri, Chikkaballapur, Kolar DLSA accounts | verified organisations |
+| Ramanagara DLSA | organisation with a pending verification request |
+
+…and 8 posts (5 approved, 3 pending). The script is safe to re-run.
+
+If PowerShell prints a `UnicodeEncodeError`, run
+`$env:PYTHONIOENCODING = "utf-8"` first.
+
+## 5. Run the three processes
+
+Use three terminals, each starting in the repo root.
+
+```powershell
+# Terminal 1 — agent-service on :8000
+cd agent-service
+.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+```powershell
+# Terminal 2 — public / organisation portal on :3000
+cd web
+npm run dev
+```
+
+```powershell
+# Terminal 3 — admin portal on :3001
+cd web
+npm run dev:admin
+```
+
+## 6. Check it works
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+
+Expect `status: ok` and `credentials.supabase_service_role`,
+`credentials.gemini_api_key` and `credentials.internal_api_key` all `True`.
+
+Then:
+
+- http://localhost:3000 → sign in as `reader@seed.outlawedotr.local`; the
+  feed shows the seeded posts.
+- http://localhost:3001 → sign in as `admin.outlawedindia@seed.outlawedotr.local`;
+  `/moderation` lists the 3 pending posts.
+
+## Everyday commands
+
+| Task | Command |
+|---|---|
+| Rebuild the database from migrations (wipes data) | `npx supabase@latest db reset`, then re-run the seed (step 4) |
+| Stop Supabase (keeps data) | `npx supabase@latest stop` |
+| Show URLs and keys | `npx supabase@latest status -o env` |
+| Add a schema change | new file `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql`, mirror it in `supabase/schema.sql`, then `db reset` |
+
+`supabase/schema.sql` is the same end state as all migrations combined, for
+reading the schema in one place. `supabase db reset` uses the migrations.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `failed to connect to the docker API` | Start Docker Desktop and wait until it says "running" |
+| Port 54321/54322 already in use | Another Supabase project is running: `npx supabase@latest stop --all` |
+| `/health` shows `internal_api_key: false`, or AI features show canned answers | `INTERNAL_API_KEY` is missing, a placeholder, or different between the two env files |
+| Similar cases says `retrieval_mode: lexical` or `recent` | Expected for now: embeddings are off until Step 4b |
