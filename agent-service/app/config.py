@@ -49,6 +49,10 @@ class Settings:
     # Gemini's embedding models can shorten their output, and 1536 matches the
     # posts.embedding vector(1536) column — changing it needs a migration.
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
+    # "gemini", or "hashing": a free, local, deterministic embedding for
+    # benchmarks and load tests at scale (services/hashing_embedder.py). Not
+    # semantic: never use it for real search quality.
+    embedding_provider: str = os.getenv("EMBEDDING_PROVIDER", "gemini").strip().lower()
     embedding_dimensions: int = 1536
 
     storage_bucket: str = os.getenv("RAW_SUBMISSIONS_BUCKET", "raw-submissions")
@@ -110,8 +114,8 @@ class Settings:
 
     @property
     def embeddings_enabled(self) -> bool:
-        # Embeddings use the same Gemini key as generation.
-        return bool(self.gemini_api_key)
+        # Gemini embeddings use the same key as generation; hashing needs none.
+        return self.embedding_provider == "hashing" or bool(self.gemini_api_key)
 
     @property
     def active_ai_model(self) -> str:

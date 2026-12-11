@@ -43,6 +43,11 @@ def get_embeddings_client():
 
 
 async def embed_text(text: str, task: EmbeddingTask) -> list[float]:
+    if settings.embedding_provider == "hashing":
+        from app.services.hashing_embedder import hashing_embedding
+
+        return hashing_embedding(text, settings.embedding_dimensions)
+
     from google.genai import types
 
     client = get_embeddings_client()
