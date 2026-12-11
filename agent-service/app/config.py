@@ -63,6 +63,17 @@ class Settings:
 
     request_timeout_seconds: float = float(os.getenv("AGENT_TIMEOUT_SECONDS", "120"))
 
+    # Ingestion worker (python -m app.worker). It connects to Postgres directly;
+    # locally that is the Supabase database: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    database_url: str | None = os.getenv("DATABASE_URL")
+    worker_concurrency: int = _int_env("WORKER_CONCURRENCY", 4)
+    # A job's lease is renewed every heartbeat; three missed beats and another
+    # worker may take the job over.
+    worker_lease_seconds: float = float(os.getenv("WORKER_LEASE_SECONDS", "180"))
+    worker_heartbeat_seconds: float = float(os.getenv("WORKER_HEARTBEAT_SECONDS", "60"))
+    worker_poll_seconds: float = float(os.getenv("WORKER_POLL_SECONDS", "1"))
+    worker_shutdown_grace_seconds: float = float(os.getenv("WORKER_SHUTDOWN_GRACE_SECONDS", "30"))
+
     @property
     def embeddings_enabled(self) -> bool:
         # Embeddings use the same Gemini key as generation.
