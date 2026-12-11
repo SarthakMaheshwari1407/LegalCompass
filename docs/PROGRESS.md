@@ -9,6 +9,7 @@ SPRINT MODE: ON
 - Step 4b — Make vector search actually work — PR #6 — merged 2026-12-11
 - Step 5 — Test setup + FakeLLM + RLS tests + CI — PR #7 — merged 2026-12-11
 - Step 6 — Job queue: schema — PR #8 — merged 2026-12-11
+- Step 7 — Worker core + correctness tests — PR #9 — merged 2026-12-11
 
 ## In progress
 - (none)
@@ -22,7 +23,9 @@ SPRINT MODE: ON
   `schema.sql` would not fail CI. Revisit when convenient.
 - Embeddings: only approved posts are embedded (seed + backfill script).
   Embedding on approval is wired up in Step 8 (embed_post job).
-- Tests: 79 pytest tests (FakeLLM, redaction, retrieval, 50 database/RLS). RLS tests
+- Tests: 106 pytest tests (FakeLLM, redaction, retrieval, RLS, worker).
+  Worker tests commit real rows and fail if other queued jobs exist
+  (run `supabase db reset` first). RLS tests
   need `supabase start`; locally they skip without it, in CI they fail.
   New tables need RLS tests added to `agent-service/tests/test_rls.py`.
 - CI (`.github/workflows/ci.yml`) runs on every PR; the Supabase CLI is
@@ -34,14 +37,17 @@ SPRINT MODE: ON
   go through raw uploads (extraction + redaction first).
 - `web/next-env.d.ts` is untracked (generated); use `npm run typecheck`
   (`next typegen && tsc --noEmit`), which CI also runs.
-- Job queue (Step 6): new uploads now get a queued `extract` job, but no
-  worker exists until Step 7, so those jobs just sit in `queued`. The
-  existing synchronous `/ingest/redact` path still does the real work.
+- Job queue: new uploads get a queued `extract` job. The worker
+  (`python -m app.worker`, Step 7) exists, but its stage handlers are STUBS
+  until Step 8: running it marks jobs succeeded without doing the work. The
+  synchronous `/ingest/redact` path still does the real work for now.
+- Worker deviation from the prompt: a dead `embed_post` job does not mark
+  the submission failed (the post exists; only its vector is missing).
   `client_request_id` exists in the DB but the web upload doesn't send it
   yet (wire it up with the async upload flow).
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 7 — Worker core + correctness tests (branch feat/worker-core)
+- Step 8 — Real pipeline stages (branch feat/pipeline-stages)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18
