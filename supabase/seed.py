@@ -19,11 +19,11 @@ named institution that already appears in your source documents.
 Safe to re-run: post ids are derived deterministically from each title
 (uuid5), and existing posts and verification requests are left unchanged.
 
-Usage:
-    pip install supabase python-dotenv openai
-    python supabase/seed.py
+Usage (from the repo root, against the LOCAL stack — see docs/LOCAL_SETUP.md):
+    agent-service/.venv/Scripts/python supabase/seed.py
 
-Required environment variables (.env or exported in your shell):
+Required environment variables. Like agent-service, the script reads the
+repo-root .env and then agent-service/.env (later wins), or your shell:
 
     SUPABASE_URL
     SUPABASE_SERVICE_ROLE_KEY   # service role, NOT anon — this script bypasses RLS on purpose
@@ -37,11 +37,16 @@ user's query for Similar Cases, or similarity scores will be silently wrong.
 import os
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
 from dotenv import load_dotenv
 from supabase import create_client, Client
 
-load_dotenv()
+# Same lookup order as agent-service/app/config.py, so one set of env files
+# configures both the service and the seed.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(PROJECT_ROOT / ".env")
+load_dotenv(PROJECT_ROOT / "agent-service" / ".env", override=True)
 
 SUPABASE_URL = os.environ["SUPABASE_URL"]
 SUPABASE_SERVICE_ROLE_KEY = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
