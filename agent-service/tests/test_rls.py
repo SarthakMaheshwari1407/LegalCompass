@@ -721,3 +721,138 @@ def test_an_org_cannot_queue_embedding_by_approving_its_own_post(world):
     assert world.scalar(
         "select count(*) from ingestion_jobs where post_id = %s", [world.ids["draft_a"]]
     ) == 0
+
+
+# ---------------------------------------------------------------------------
+# Step 10: requeue, rejection, queue stats
+# ---------------------------------------------------------------------------
+
+
+def kill_job(world: World, submission: str, stage: str = "extract") -> int:
+    """Make the submission's job dead, as the worker does after a permanent error."""
+    world.act_as("service")
+    if stage != "extract":
+        world.conn.execute(
+            "update ingestion_jobs set status = 'succeeded' where submission_id = %s",
+            [world.ids[submission]],
+        )
+        world.conn.execute(
+            "insert into ingestion_jobs (submission_id, stage) values (%s, %s)",
+            [world.ids[submission], stage],
+        )
+    world.conn.execute(
+        """update ingestion_jobs set status = 'dead', attempts = 5, last_error = 'boom'
+           where submission_id = %s and stage = %s""",
+        [world.ids[submission], stage],
+    )
+    world.conn.execute(
+        "update raw_submissions set redaction_status = 'failed', redaction_error = 'boom' where id = %s",
+        [world.ids[submission]],
+    )
+    return world.scalar(
+        "select id from ingestion_jobs where submission_id = %s and stage = %s",
+        [world.ids[submission], stage],
+    )
+
+
+@pytest.mark.parametrize("who", [None, "reader", "org_a"])
+def test_only_admins_can_requeue(world, who):
+    job_id = kill_job(world, "submission_a")
+    world.act_as(who)
+
+    assert world.is_denied("select requeue_ingestion_job(%s)", [job_id])
+
+
+def test_admin_requeue_resets_the_job_and_records_who(world):
+    job_id = kill_job(world, "submission_a", stage="redact")
+    world.act_as("admin")
+
+    assert world.scalar("select requeue_ingestion_job(%s)", [job_id]) is True
+
+    world.act_as("service")
+    row = world.conn.execute(
+        """select status::text, attempts, last_error, locked_by, requeued_by,
+                  requeued_at is not null, run_after <= now()
+           from ingestion_jobs where id = %s""",
+        [job_id],
+    ).fetchone()
+    assert row == ("queued", 0, None, None, world.ids["admin"], True, True)
+    # The upload is in progress again, not failed.
+    assert world.scalar(
+        "select redaction_status::text from raw_submissions where id = %s",
+        [world.ids["submission_a"]],
+    ) == "processing"
+
+
+def test_requeue_only_touches_dead_jobs(world):
+    world.act_as("service")
+    job_id = world.scalar(
+        "select id from ingestion_jobs where submission_id = %s", [world.ids["submission_a"]]
+    )
+    world.act_as("admin")
+
+    assert world.scalar("select requeue_ingestion_job(%s)", [job_id]) is False  # still queued
+    assert world.scalar("select requeue_ingestion_job(%s)", [999999999]) is False  # no such job
+
+
+def test_a_rejected_submission_closes_its_review_and_cannot_be_requeued(world):
+    submission = world.ids["submission_a"]
+    world.act_as("service")
+    world.conn.execute(
+        "update ingestion_jobs set status = 'succeeded' where submission_id = %s", [submission]
+    )
+    world.conn.execute(
+        """insert into ingestion_jobs (submission_id, stage, status)
+           values (%s, 'redact', 'waiting_review')""",
+        [submission],
+    )
+    world.conn.execute(
+        "update raw_submissions set redaction_status = 'needs_manual_review' where id = %s",
+        [submission],
+    )
+
+    world.act_as("admin")
+    world.rowcount(
+        """update raw_submissions
+           set redaction_status = 'failed', redaction_error = 'Names left in section 3',
+               reviewed_by = %s, reviewed_at = now()
+           where id = %s""",
+        [world.ids["admin"], submission],
+    )
+
+    world.act_as("service")
+    status, error, job_id = world.conn.execute(
+        """select status::text, last_error, id from ingestion_jobs
+           where submission_id = %s and stage = 'redact'""",
+        [submission],
+    ).fetchone()
+    assert (status, error) == ("dead", "Rejected in review: Names left in section 3")
+    world.act_as("admin")
+    assert world.scalar("select requeue_ingestion_job(%s)", [job_id]) is False
+
+
+def test_queue_stats_count_and_measure_the_backlog(world):
+    world.act_as("service")
+    world.conn.execute(
+        "update ingestion_jobs set run_after = now() - interval '10 minutes' where submission_id = %s",
+        [world.ids["submission_a"]],
+    )
+    # submission_b's job is backing off until later: not backlog yet.
+    world.conn.execute(
+        "update ingestion_jobs set run_after = now() + interval '1 hour', attempts = 1 where submission_id = %s",
+        [world.ids["submission_b"]],
+    )
+
+    world.act_as("admin")
+    queued, oldest = world.conn.execute(
+        "select queued, oldest_due_seconds from ingestion_queue_stats"
+    ).fetchone()
+    assert queued >= 2
+    assert 595 <= oldest  # ~10 minutes, measured from run_after
+
+    # An org's stats only count its own jobs (RLS on the underlying table).
+    world.act_as("org_b")
+    assert world.conn.execute("select queued, oldest_due_seconds from ingestion_queue_stats").fetchone() == (1, 0)
+
+    world.act_as(None)
+    assert world.is_denied("select * from ingestion_queue_stats")

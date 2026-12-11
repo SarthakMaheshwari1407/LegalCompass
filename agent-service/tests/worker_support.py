@@ -97,8 +97,34 @@ class Seed:
         """Worker tests use redacted_text as the place a stage writes its result."""
         return self.column(submission_id, "redacted_text")
 
+    def requeue_as_admin(self, job_id: int) -> bool:
+        """Call requeue_ingestion_job() the way the admin queue page does."""
+        admin_id = getattr(self, "admin_id", None)
+        if admin_id is None:
+            admin_id = self.admin_id = uuid.uuid4()
+            self.conn.execute(
+                "insert into auth.users (id, email) values (%s, %s)",
+                [admin_id, f"worker-admin-{admin_id}@worker.test"],
+            )
+            self.conn.execute("update profiles set role = 'admin' where id = %s", [admin_id])
+        claims = {"sub": str(admin_id), "role": "authenticated"}
+        self.conn.execute(
+            "select set_config('request.jwt.claims', %s, false)", [json.dumps(claims)]
+        )
+        try:
+            return self.conn.execute(
+                "select requeue_ingestion_job(%s)", [job_id]
+            ).fetchone()[0]
+        finally:
+            self.conn.execute(
+                "select set_config('request.jwt.claims', %s, false)",
+                [json.dumps({"role": "service_role"})],
+            )
+
     def cleanup(self) -> None:
         self.conn.execute("delete from auth.users where id = %s", [self.org_id])
+        if getattr(self, "admin_id", None):
+            self.conn.execute("delete from auth.users where id = %s", [self.admin_id])
 
 
 def write_result(submission_id: uuid.UUID, value: str):

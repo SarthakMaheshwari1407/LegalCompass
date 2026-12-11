@@ -450,3 +450,46 @@ async def test_upload_to_draft_post_end_to_end(seed, storage, worker, fake_llm):
         [submission],
     ).fetchone()
     assert progress == ("structure", "succeeded")
+
+
+# ---------------------------------------------------------------------------
+# dead-letter queue: requeue from the admin queue
+# ---------------------------------------------------------------------------
+
+
+async def test_a_requeued_dead_job_runs_again(seed, storage, worker):
+    submission = seed.submission("late.txt")  # the file isn't in storage yet
+    seed.conn.execute(
+        "update ingestion_jobs set max_attempts = 1 where submission_id = %s", [submission]
+    )
+    await step(worker)
+    job = seed.job(submission, "extract")
+    assert job["status"] == "dead"
+    assert seed.column(submission, "redaction_status") == "failed"
+
+    # The file turns up; an admin requeues the job from the Dead tab.
+    storage.files[seed.column(submission, "storage_path")] = b"Notes that arrived late."
+    assert seed.requeue_as_admin(job["id"]) is True
+    assert seed.column(submission, "redaction_status") == "processing"
+    await step(worker)
+
+    job = seed.job(submission, "extract")
+    assert (job["status"], job["attempts"]) == ("succeeded", 1)
+    assert seed.job(submission, "redact")["status"] == "queued"
+
+
+async def test_a_dead_structure_job_keeps_the_cleared_redaction(seed, worker, fake_llm):
+    fake_llm.respond_with(StructuredInsight, lambda _: INSIGHT)
+    submission = cleared(seed)
+    fake_llm.fail_next("400")
+
+    await step(worker)
+
+    job = seed.job(submission, "structure")
+    assert job["status"] == "dead"
+    # The redaction is still valid, so a requeue can build the draft from it.
+    assert seed.column(submission, "redaction_status") == "cleared"
+    assert seed.requeue_as_admin(job["id"]) is True
+    await step(worker)
+    assert seed.job(submission, "structure")["status"] == "succeeded"
+    assert seed.column(submission, "linked_post_id") is not None
