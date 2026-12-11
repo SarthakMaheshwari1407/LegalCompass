@@ -350,7 +350,8 @@ trusts the unsigned `otr_session` cookie (see Known problems #1).
 
 | Route | Method | What it does | Who may call (in code) | Data source |
 |---|---|---|---|---|
-| `/api/admin/ingest` | POST | Clear an ingestion-queue item | viewer `isAdmin` | Store, then Session update (error ignored) |
+| `/api/admin/ingest` | POST | Approve or reject (with reason) a submission waiting for review (Step 10) | viewer `isAdmin` | Session update; triggers queue structure / close the job |
+| `/api/admin/jobs/requeue` | POST | Requeue a dead ingestion job (Step 10) | viewer `isAdmin`, re-checked in `requeue_ingestion_job()` | Session RPC |
 | `/api/admin/moderation` | POST | Approve / reject / request changes on a post | viewer `isAdmin` | Store, then Session update (error ignored) |
 | `/api/admin/verifications` | POST | Approve/reject an org verification | viewer `isAdmin`; trusts `profileId` etc. from body | Store, then Session updates (error ignored) |
 | `/api/agent/applicability` | POST | Applicability score for a post | **none** | agent `/applicability` (`requester_id:"demo-viewer"`); keyword fallback |

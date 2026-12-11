@@ -687,3 +687,93 @@ concurrent-upload test fail.
    For a few-minute background job, polling one cheap endpoint every 2s is
    simpler and more robust than a persistent connection. The important
    detail is stopping on a final or resting state.
+
+## 2026-12-11 — Step 10: Admin queue page + dead-letter queue
+
+**What changed:** The admin `/ingestion-queue` page is rebuilt on the job
+table:
+- **Stats row:** queued, running, waiting for review, dead, and the age of
+  the oldest *due* job.
+- **Four tabs**, each its own URL (`?tab=review|active|dead|done`):
+  - *Waiting for review*: the redaction report and text, with **Approve**
+    (queues structure) or **Reject** with a required reason;
+  - *In progress*: worker, lease, due time;
+  - *Dead*: last error and attempts, with a **Requeue** button;
+  - *Recently completed*: the last 25 jobs.
+
+Database (migration `20261211040000`):
+- `requeue_ingestion_job()`, admin only, which records `requeued_by` and
+  `requeued_at`;
+- a trigger that closes the waiting job when a review is rejected;
+- the `ingestion_queue_stats` view.
+
+Worker fix: a dead structure job no longer overwrites a *cleared* redaction
+with `failed`.
+
+**Concepts used:** dead-letter queue, operator requeue, SECURITY DEFINER
+functions as a narrow write path, audit fields (who/when), queue-health
+metrics (backlog age vs. job age), idempotent admin actions (409 on a
+second decision), URL-addressable UI state.
+
+**Why this design:**
+- *A dead-letter queue instead of retrying forever.* After `max_attempts`,
+  or on a permanent error, a job stops and waits for a person. Infinite
+  retries hide real problems (a bad file, an expired key) and burn budget.
+  The Dead tab makes them visible, and Requeue is the "I fixed the cause,
+  try again" button: attempts reset to 0, due now, lease cleared.
+- *One narrow write, in the database.* Clients can't write
+  `ingestion_jobs` at all (Step 6). Rather than loosen that for admins, the
+  one action they need is a `SECURITY DEFINER` function that checks
+  `is_admin()` itself, only touches dead jobs, and records who and when.
+  The web route checks too, but the database is the boundary that holds
+  whichever client calls it. `set search_path` stops a caller from shadowing
+  the tables or functions it uses.
+- *Rejected stays rejected.* A rejection closes the waiting job as dead
+  with "Rejected in review: <reason>", and the requeue function refuses it.
+  Re-running the redaction would quietly undo a person's decision.
+- *Backlog age, not job age.* "Oldest due job" is measured from
+  `run_after`, so a job deliberately backing off before a retry isn't
+  counted as backlog. If this number keeps growing, workers are missing or
+  too slow: it is the number to alert on.
+- *A requeue has to be able to succeed.* While testing requeue I found
+  that a dead *structure* job had overwritten the cleared redaction with
+  `failed`, and structure refuses uncleared text, so the requeue could
+  never have worked. Only extract and redact failures now mark the upload
+  failed; the job still records the error.
+- *Decisions are compare-and-set.* Approve and reject only update rows still
+  in `needs_manual_review`, so a double click or two admins at once get 409
+  instead of deciding twice.
+
+**Smoke test on the running admin portal** (three scenarios created in the
+local DB):
+- both tabs listed the right uploads, with "503 overloaded" and Requeue on
+  the dead one;
+- approve → `structure` queued; a second approve → 409; a too-short reject
+  reason → 422; reject → the job dead with the reason;
+- requeue as an org → 403; requeueing the rejected job → 409; requeue →
+  queued, attempts 0, `requeued_by` = the admin, upload back to
+  `processing`; a second requeue → 409;
+- the Dead tab shows "Rejected in review: not requeueable" instead of a
+  button.
+
+**Alternatives considered:** letting admins `UPDATE ingestion_jobs` through
+an RLS policy (any column, any status; too wide); a separate audit table
+for requeues (more than "last requeue" isn't needed yet; Step 14 adds a
+general audit log); a client-side tab state (URLs are shareable and survive
+a refresh); measuring age from `created_at` (counts retries' backoff as
+backlog).
+
+**Likely interview questions:**
+1. *What is a dead-letter queue and why have one?*
+   Where messages or jobs go once retrying stops making sense. It turns an
+   invisible infinite retry loop into a visible list someone can act on,
+   and requeue is the explicit "try again" once the cause is fixed.
+2. *How do you give admins one specific write on a table nobody may
+   write?*
+   A SECURITY DEFINER function that checks the role itself, does exactly
+   that one change (dead → queued, with who/when), and is granted only to
+   authenticated users, instead of a broad RLS update policy.
+3. *Which queue metric would you alert on?*
+   The age of the oldest due job, plus the dead count. Queue length alone
+   can be large and healthy; a growing oldest-due age means jobs are
+   waiting and nobody is taking them.
