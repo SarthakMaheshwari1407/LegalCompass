@@ -31,7 +31,6 @@ class Settings:
     ai_provider: str = os.getenv("AI_PROVIDER", "gemini").strip().lower()
     gemini_api_key: str | None = os.getenv("GEMINI_API_KEY")
     anthropic_api_key: str | None = os.getenv("ANTHROPIC_API_KEY")
-    openai_api_key: str | None = os.getenv("OPENAI_API_KEY")
     internal_api_key: str | None = os.getenv("INTERNAL_API_KEY")
 
     # Every generative feature uses one selected provider/model so prompts stay
@@ -40,12 +39,14 @@ class Settings:
     gemini_fallback_model: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.7-flash")
     claude_model: str = os.getenv("CLAUDE_MODEL", "claude-opus-5")
 
-    # Embeddings are optional. Without a provider key, Similar Cases falls back
-    # to Postgres full-text search (search_posts_lexical) and still works —
-    # see services/similarity.py. The model and dimension here must match both
-    # supabase/seed.py and the vector(1536) column in supabase/schema.sql.
-    embedding_model: str = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
-    embedding_dimensions: int = _int_env("EMBEDDING_DIMENSIONS", 1536)
+    # THE single definition of the embedding model and size. The live service,
+    # scripts/backfill_embeddings.py and supabase/seed.py all read these, so
+    # stored post vectors and query vectors always come from the same model.
+    # (Mixing models gives silently wrong similarity scores, not errors.)
+    # Gemini's embedding models can shorten their output, and 1536 matches the
+    # posts.embedding vector(1536) column — changing it needs a migration.
+    embedding_model: str = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
+    embedding_dimensions: int = 1536
 
     storage_bucket: str = os.getenv("RAW_SUBMISSIONS_BUCKET", "raw-submissions")
 
@@ -61,7 +62,8 @@ class Settings:
 
     @property
     def embeddings_enabled(self) -> bool:
-        return bool(self.openai_api_key)
+        # Embeddings use the same Gemini key as generation.
+        return bool(self.gemini_api_key)
 
     @property
     def active_ai_model(self) -> str:
