@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from app.services.pii_detector import (
@@ -20,11 +22,23 @@ def found(text: str) -> list[tuple[str, str]]:
     return [(d.category, d.text) for d in detect(text)]
 
 
-def test_verhoeff_round_trip():
-    assert verhoeff_valid(AADHAAR)
-    # Any single-digit change breaks it.
-    wrong = AADHAAR[:-1] + str((int(AADHAAR[-1]) + 1) % 10)
-    assert not verhoeff_valid(wrong)
+def test_verhoeff_known_vector():
+    # The textbook example: 236 gets check digit 3.
+    assert verhoeff_check_digit("236") == "3"
+    assert verhoeff_valid("2363")
+    assert not verhoeff_valid("2364")
+
+
+def test_verhoeff_round_trip_on_many_numbers():
+    # One example is not enough: a wrong inverse table passed it once.
+    rng = random.Random(0)
+    for _ in range(10_000):
+        body = "".join(str(rng.randint(0, 9)) for _ in range(11))
+        number = body + verhoeff_check_digit(body)
+        assert verhoeff_valid(number), number
+        # Any single-digit change breaks it.
+        wrong = number[:-1] + str((int(number[-1]) + 1) % 10)
+        assert not verhoeff_valid(wrong), wrong
 
 
 @pytest.mark.parametrize(
