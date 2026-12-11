@@ -638,3 +638,86 @@ def test_request_ids_only_need_to_be_unique_per_org(world):
     assert world.scalar(
         "select count(*) from raw_submissions where client_request_id = %s", [request_id]
     ) == 2
+
+
+# ---------------------------------------------------------------------------
+# Step 8: redaction checkpoints, embed jobs, review → structure
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("who", [None, "reader", "org_a", "admin"])
+def test_redaction_checkpoints_are_service_role_only(world, who):
+    world.act_as(who)
+
+    assert world.is_denied("select * from redaction_chunks")
+    assert world.is_denied(
+        """insert into redaction_chunks (submission_id, chunk_index, chunk_hash, result)
+           values (%s, 1, 'h', '{}')""",
+        [world.ids["submission_a"]],
+    )
+
+
+def test_every_job_has_something_to_work_on(world):
+    world.act_as("service")
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with world.conn.transaction():
+            world.conn.execute("insert into ingestion_jobs (stage) values ('embed_post')")
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with world.conn.transaction():
+            world.conn.execute("insert into ingestion_jobs (stage) values ('redact')")
+
+
+def test_an_org_cannot_skip_review_by_clearing_its_own_submission(world):
+    submission = world.ids["submission_a"]
+    world.act_as("service")
+    world.conn.execute(
+        "update raw_submissions set redaction_status = 'needs_manual_review' where id = %s",
+        [submission],
+    )
+    world.act_as("org_a")
+
+    world.rowcount(
+        "update raw_submissions set redaction_status = 'cleared' where id = %s", [submission]
+    )
+
+    world.act_as("service")
+    assert world.scalar(
+        "select redaction_status::text from raw_submissions where id = %s", [submission]
+    ) == "needs_manual_review"
+    assert world.scalar(
+        "select count(*) from ingestion_jobs where submission_id = %s and stage = 'structure'",
+        [submission],
+    ) == 0
+
+
+def test_an_admin_clearing_a_submission_queues_structure(world):
+    submission = world.ids["submission_a"]
+    world.act_as("service")
+    world.conn.execute(
+        "update raw_submissions set redaction_status = 'needs_manual_review' where id = %s",
+        [submission],
+    )
+    world.act_as("admin")
+
+    world.rowcount(
+        "update raw_submissions set redaction_status = 'cleared' where id = %s", [submission]
+    )
+
+    world.act_as("service")
+    assert world.scalar(
+        "select status::text from ingestion_jobs where submission_id = %s and stage = 'structure'",
+        [submission],
+    ) == "queued"
+
+
+def test_an_org_cannot_queue_embedding_by_approving_its_own_post(world):
+    world.act_as("org_a")
+
+    assert world.is_denied(
+        "update posts set status = 'approved' where id = %s", [world.ids["draft_a"]]
+    )
+    world.act_as("service")
+    assert world.scalar(
+        "select count(*) from ingestion_jobs where post_id = %s", [world.ids["draft_a"]]
+    ) == 0

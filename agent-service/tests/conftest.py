@@ -39,3 +39,39 @@ def pytest_asyncio_loop_factories(config, item):
     laptops run the tests the same way.
     """
     return {"selector": asyncio.SelectorEventLoop}
+
+
+@pytest.fixture
+def seed():
+    """A committed test org that can own submissions; deleted afterwards."""
+    from tests.db import connect_or_skip
+    from tests.worker_support import Seed
+
+    conn = connect_or_skip(autocommit=True)
+    with conn:
+        # Workers claim ANY due job, so jobs left over from other data would be
+        # picked up by the tests' fake handlers.
+        leftover = conn.execute(
+            "select count(*) from ingestion_jobs where status in ('queued', 'running')"
+        ).fetchone()[0]
+        if leftover:
+            pytest.fail(
+                f"{leftover} queued/running jobs already exist in the local database; "
+                "the worker tests would process them. Run `supabase db reset` first."
+            )
+        s = Seed(conn)
+        try:
+            yield s
+        finally:
+            s.cleanup()
+
+
+@pytest.fixture
+async def pool():
+    """The worker's own connection pool, against the local database."""
+    from app.worker.db import create_pool
+    from tests.db import DATABASE_URL, connect_or_skip
+
+    connect_or_skip().close()
+    async with create_pool(DATABASE_URL, max_size=24) as p:
+        yield p

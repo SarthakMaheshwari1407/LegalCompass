@@ -5,21 +5,16 @@ run real workers on the local Supabase database with fake stage handlers:
 concurrency, crash recovery, zombie workers, retries, heartbeat and
 shutdown.
 
-Unlike the RLS tests these must COMMIT (workers use their own connections and
-can't see an uncommitted transaction), so each test creates its own org and
-submissions and deletes them afterwards. Deleting the org's auth user
-cascades to everything the test created.
+Database helpers (Seed, run_until, …) are in tests/worker_support.py; the
+`seed` and `pool` fixtures are in conftest.py.
 """
 
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import random
-import uuid
 from collections import Counter
-from collections.abc import AsyncIterator, Callable, Iterator
 
 import psycopg
 import pytest
@@ -27,11 +22,10 @@ from pydantic import BaseModel
 
 from app.clients.fake_llm import FakeLLMError
 from app.services.file_extraction import ExtractionError
-from app.worker.db import create_pool
 from app.worker.errors import PermanentJobError, backoff_seconds, describe, is_retryable
 from app.worker.jobs import Job, StageOutcome, claim_job, complete_job
 from app.worker.runner import Worker, WorkerConfig
-from tests.db import DATABASE_URL, connect_or_skip
+from tests.worker_support import FAST, all_jobs_finished, run_until, write_result
 
 # ---------------------------------------------------------------------------
 # Unit tests: no database
@@ -94,142 +88,6 @@ def test_error_description_is_short_and_typed():
 
     assert message.startswith("FakeLLMError: 429")
     assert len(message) <= 500
-
-
-# ---------------------------------------------------------------------------
-# Database fixtures
-# ---------------------------------------------------------------------------
-
-FAST = WorkerConfig(
-    concurrency=1,
-    lease_seconds=30,
-    heartbeat_seconds=None,
-    poll_seconds=0.02,
-    shutdown_grace_seconds=0.2,
-    backoff_base_seconds=0.005,
-    backoff_cap_seconds=0.05,
-)
-
-
-class Seed:
-    """Creates one verified org plus submissions, committed, and cleans up."""
-
-    def __init__(self, conn: psycopg.Connection):
-        self.conn = conn
-        self.org_id = uuid.uuid4()
-        conn.execute(
-            "select set_config('request.jwt.claims', %s, false)",
-            [json.dumps({"role": "service_role"})],
-        )
-        conn.execute(
-            "insert into auth.users (id, email) values (%s, %s)",
-            [self.org_id, f"worker-test-{self.org_id}@worker.test"],
-        )
-        conn.execute("update profiles set role = 'org' where id = %s", [self.org_id])
-        conn.execute(
-            "insert into organizations (id, org_name, verified) values (%s, 'Worker test org', true)",
-            [self.org_id],
-        )
-
-    def submissions(self, count: int) -> list[uuid.UUID]:
-        """New uploads; the enqueue trigger gives each one an extract job."""
-        ids = []
-        for i in range(count):
-            row = self.conn.execute(
-                """insert into raw_submissions (org_id, source_type, storage_path)
-                   values (%s, 'session_notes', %s) returning id""",
-                [self.org_id, f"{self.org_id}/{i}.txt"],
-            ).fetchone()
-            ids.append(row[0])
-        return ids
-
-    def job(self, submission_id: uuid.UUID, stage: str = "extract") -> dict:
-        row = self.conn.execute(
-            """select id, stage::text, status::text, attempts, max_attempts,
-                      locked_by, last_error
-               from ingestion_jobs where submission_id = %s and stage = %s""",
-            [submission_id, stage],
-        ).fetchone()
-        keys = ("id", "stage", "status", "attempts", "max_attempts", "locked_by", "last_error")
-        return dict(zip(keys, row, strict=True))
-
-    def result(self, submission_id: uuid.UUID) -> str | None:
-        """Tests use redacted_text as the place a stage writes its result."""
-        return self.conn.execute(
-            "select redacted_text from raw_submissions where id = %s", [submission_id]
-        ).fetchone()[0]
-
-    def cleanup(self) -> None:
-        self.conn.execute("delete from auth.users where id = %s", [self.org_id])
-
-
-@pytest.fixture
-def seed() -> Iterator[Seed]:
-    conn = connect_or_skip(autocommit=True)
-    with conn:
-        # The workers claim ANY due job, so jobs left over from other data
-        # would be picked up by these fake handlers.
-        leftover = conn.execute(
-            "select count(*) from ingestion_jobs where status in ('queued', 'running')"
-        ).fetchone()[0]
-        if leftover:
-            pytest.fail(
-                f"{leftover} queued/running jobs already exist in the local database; "
-                "the worker tests would process them. Run `supabase db reset` first."
-            )
-        s = Seed(conn)
-        try:
-            yield s
-        finally:
-            s.cleanup()
-
-
-@pytest.fixture
-async def pool() -> AsyncIterator:
-    connect_or_skip().close()
-    async with create_pool(DATABASE_URL, max_size=24) as p:
-        yield p
-
-
-def write_result(submission_id: uuid.UUID, value: str):
-    """A result writer that APPENDS, so a result saved twice would show up."""
-
-    async def write(conn) -> None:
-        await conn.execute(
-            """update raw_submissions
-               set redacted_text = coalesce(redacted_text, '') || %s
-               where id = %s""",
-            [value, submission_id],
-        )
-
-    return write
-
-
-async def run_until(
-    workers: list[Worker], done: Callable[[], bool], timeout: float = 30
-) -> None:
-    """Run the workers until done() is true, then shut them down cleanly."""
-    tasks = [asyncio.create_task(w.run()) for w in workers]
-    try:
-        async with asyncio.timeout(timeout):
-            while not done():
-                await asyncio.sleep(0.05)
-    finally:
-        for w in workers:
-            w.stop()
-        await asyncio.gather(*tasks)
-
-
-def all_jobs_finished(seed: Seed, submission_ids: list[uuid.UUID]) -> Callable[[], bool]:
-    def check() -> bool:
-        remaining = seed.conn.execute(
-            """select count(*) from ingestion_jobs
-               where submission_id = any(%s) and status in ('queued', 'running')""",
-            [submission_ids],
-        ).fetchone()[0]
-        return remaining == 0
-
-    return check
 
 
 # ---------------------------------------------------------------------------
@@ -463,23 +321,3 @@ async def test_shutdown_releases_an_unfinished_job(seed, pool):
     job = seed.job(submission)
     # Back in the queue, claimable at once, and the interrupted run isn't counted.
     assert (job["status"], job["attempts"], job["locked_by"]) == ("queued", 0, None)
-
-
-@pytest.mark.db
-async def test_stub_pipeline_walks_through_every_stage(seed, pool):
-    [submission] = seed.submissions(1)
-
-    worker = Worker(pool, config=FAST)  # default handlers: the stubs
-    await run_until([worker], all_jobs_finished(seed, [submission]))
-
-    stages = seed.conn.execute(
-        """select stage::text, status::text from ingestion_jobs
-           where submission_id = %s order by id""",
-        [submission],
-    ).fetchall()
-    assert stages == [
-        ("extract", "succeeded"),
-        ("redact", "succeeded"),
-        ("structure", "succeeded"),
-        ("embed_post", "succeeded"),
-    ]
