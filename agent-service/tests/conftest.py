@@ -8,6 +8,7 @@ agent-service/.env cannot spend credit from a test run.
 
 from __future__ import annotations
 
+import asyncio
 import os
 
 os.environ["APP_ENV"] = "test"
@@ -28,3 +29,13 @@ assert not settings.gemini_api_key, "tests must not see a real Gemini key"
 def fake_llm() -> fake_llm_module.FakeLLM:
     """A fresh FakeLLM per test: no latency, no random failures, no history."""
     return fake_llm_module.reset_fake_llm()
+
+
+def pytest_asyncio_loop_factories(config, item):
+    """Run async tests on a selector event loop.
+
+    psycopg's async mode can't use the Proactor loop that Windows uses by
+    default; the selector loop works on every platform, so CI and Windows
+    laptops run the tests the same way.
+    """
+    return {"selector": asyncio.SelectorEventLoop}

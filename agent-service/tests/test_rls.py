@@ -16,18 +16,14 @@ unless REQUIRE_DB_TESTS=1 (set in CI), where a missing database is a failure.
 from __future__ import annotations
 
 import json
-import os
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+import psycopg
 import pytest
 
-psycopg = pytest.importorskip("psycopg")
-
-DATABASE_URL = os.getenv(
-    "RLS_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
-)
+from tests.db import connect_or_skip
 
 pytestmark = pytest.mark.db
 
@@ -36,13 +32,7 @@ PRIVILEGE_ERRORS = (psycopg.errors.InsufficientPrivilege,)
 
 @pytest.fixture(scope="module")
 def connection() -> Iterator[psycopg.Connection]:
-    try:
-        conn = psycopg.connect(DATABASE_URL, autocommit=True, connect_timeout=3)
-    except psycopg.OperationalError as exc:
-        if os.getenv("REQUIRE_DB_TESTS") == "1":
-            raise
-        pytest.skip(f"local Supabase database not reachable ({exc}); run `supabase start`")
-    with conn:
+    with connect_or_skip(autocommit=True) as conn:
         yield conn
 
 
