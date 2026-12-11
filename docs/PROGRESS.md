@@ -12,6 +12,7 @@ SPRINT MODE: ON
 - Step 7 — Worker core + correctness tests — PR #9 — merged 2026-12-11 (tag v0.1-cleanup-and-queue)
 - Step 8 — Real pipeline stages — PR #10 — merged 2026-12-11
 - Step 9 — Async API + status in the UI — PR #11 — merged 2026-12-11
+- Step 10 — Admin queue page + dead-letter queue — PR #12 — merged 2026-12-11
 
 ## In progress
 - (none)
@@ -25,8 +26,8 @@ SPRINT MODE: ON
   `schema.sql` would not fail CI. Revisit when convenient.
 - Embeddings: only approved posts are embedded (seed + backfill script).
   Embedding on approval is wired up in Step 8 (embed_post job).
-- Tests: 129 pytest tests (FakeLLM, redaction, retrieval, RLS, worker,
-  pipeline).
+- Tests: 138 pytest tests (FakeLLM, redaction, retrieval, RLS, worker,
+  pipeline) + 34 vitest tests.
   Worker tests commit real rows and fail if other queued jobs exist
   (run `supabase db reset` first). RLS tests
   need `supabase start`; locally they skip without it, in CI they fail.
@@ -45,7 +46,7 @@ SPRINT MODE: ON
   Uploads are idempotent per `client_request_id`; the submission page polls
   `/api/submissions/[id]/status` every 2s (stops on draft ready, failed or
   waiting for review).
-- Web unit tests: vitest (`npm test`, runs in CI); 20 tests. The polling
+- Web unit tests: vitest (`npm test`, runs in CI). The polling
   component itself is not unit-tested (only its pure logic) and was checked
   through the API and server render, not in a real browser.
 - Without `GEMINI_API_KEY`, embed jobs end `dead` ("no embedding
@@ -59,6 +60,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 10 — Admin queue page + dead-letter queue (branch feat/admin-queue)
+- Step 13 — Hybrid redaction + measured accuracy (branch feat/hybrid-redaction)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18
