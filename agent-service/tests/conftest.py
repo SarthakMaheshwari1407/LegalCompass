@@ -13,6 +13,9 @@ import os
 
 os.environ["APP_ENV"] = "test"
 os.environ["AI_PROVIDER"] = "fake"
+# A fixed, test-only master key ("test-only-master-key-32-bytes!!!"): never a real one.
+os.environ["EXTRACTED_TEXT_MASTER_KEY"] = "dGVzdC1vbmx5LW1hc3Rlci1rZXktMzItYnl0ZXMhISE"
+os.environ["EXTRACTED_TEXT_KEY_ID"] = "test-1"
 for _key in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"):
     os.environ.pop(_key, None)
 
@@ -52,7 +55,8 @@ def seed():
         # Workers claim ANY due job, so jobs left over from other data would be
         # picked up by the tests' fake handlers.
         leftover = conn.execute(
-            "select count(*) from ingestion_jobs where status in ('queued', 'running')"
+            """select count(*) from ingestion_jobs
+               where status in ('queued', 'running') and stage <> 'retention_sweep'"""
         ).fetchone()[0]
         if leftover:
             pytest.fail(

@@ -78,6 +78,17 @@ class Settings:
     worker_poll_seconds: float = float(os.getenv("WORKER_POLL_SECONDS", "1"))
     worker_shutdown_grace_seconds: float = float(os.getenv("WORKER_SHUTDOWN_GRACE_SECONDS", "30"))
 
+    # Envelope encryption of raw_submissions.extracted_text (app/services/envelope.py).
+    # Only the worker needs these. Generate a key with:
+    #   python -c "from app.services.envelope import generate_master_key; print(generate_master_key())"
+    extracted_text_master_key: str | None = os.getenv("EXTRACTED_TEXT_MASTER_KEY")
+    extracted_text_key_id: str = os.getenv("EXTRACTED_TEXT_KEY_ID", "local-1")
+
+    # Retention: raw files and extracted text are removed this many days after
+    # a submission's redaction is cleared. The sweep runs on the job queue.
+    retention_days: int = _int_env("RETENTION_DAYS", 30)
+    retention_sweep_seconds: int = _int_env("RETENTION_SWEEP_INTERVAL_SECONDS", 3600)
+
     @property
     def embeddings_enabled(self) -> bool:
         # Embeddings use the same Gemini key as generation.
