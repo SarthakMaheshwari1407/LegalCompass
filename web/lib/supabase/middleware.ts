@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { authCookieName, supabaseServerUrl } from "@/lib/supabase/config";
 import type { Database } from "@/types/database.types";
 
 const MAIN_ROUTES = [
@@ -71,15 +72,17 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = supabaseServerUrl();
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   // Keep local UI development usable until the public browser key is added.
-  if (!url || !key) return response;
+  if (!publicUrl || !url || !key) return response;
 
   const supabase = createServerClient<Database>(url, key, {
+    cookieOptions: { name: authCookieName(publicUrl) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet) {
