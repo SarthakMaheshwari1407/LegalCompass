@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Protocol
 
 from psycopg.types.json import Jsonb
@@ -86,9 +87,10 @@ class SupabaseAnswerCache:
         # Read-modify-write is fine here: hit_count is a statistic, not a limit.
         def bump():
             row = self.client.table("library_answer_cache").select("hit_count").eq("id", cache_id).single().execute()
-            return self.client.table("library_answer_cache").update(
-                {"hit_count": (row.data or {}).get("hit_count", 0) + 1, "last_hit_at": "now()"}
-            ).eq("id", cache_id).execute()
+            return self.client.table("library_answer_cache").update({
+                "hit_count": (row.data or {}).get("hit_count", 0) + 1,
+                "last_hit_at": datetime.now(UTC).isoformat(),
+            }).eq("id", cache_id).execute()
 
         await asyncio.to_thread(bump)
 

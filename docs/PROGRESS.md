@@ -19,11 +19,16 @@ SPRINT MODE: ON
 - Step 12 — Benchmark (simulated LLM) — PR #15 — merged 2026-12-11 (tag v0.2-pipeline)
 - Step 11 — Metrics + structured logs — PR #16 — merged 2026-12-11
 - Step 15 — Ask the library, verified citations — PR #17 — merged 2026-12-11 (eval partial)
+- Step 16 — LLM cost control — PR #18 — merged 2026-12-11
 
 ## In progress
 - (none)
 
 ## Known issues / decisions to revisit
+- Cost control (Step 16): Redis must run (`docker compose up -d`), or every AI
+  route answers 503 (fail closed). LLM prices are ASSUMED defaults; set
+  LLM_PRICE_*_PER_MTOK. Embedding calls aren't counted in budgets yet. Cache
+  threshold stays 0.95 (benchmark suggests 0.85-0.89 would be safe on synthetic data).
 - FOLLOW-UP (Step 15): real-model RAG eval not measured yet (~110 generation calls):
   `run_rag_eval.py --llm real`, then update docs/RAG_EVAL.md. Retrieval is measured.
   Consider a minimum-similarity threshold: retrieval always returns 5 posts, even
@@ -51,7 +56,8 @@ SPRINT MODE: ON
   `schema.sql` would not fail CI. Revisit when convenient.
 - Embeddings: only approved posts are embedded (seed + backfill script).
   Embedding on approval is wired up in Step 8 (embed_post job).
-- Tests: 241 pytest tests + 39 vitest tests.
+- Tests: 279 pytest tests + 39 vitest tests. Redis is needed for test_rate_limit.py
+  (`docker compose up -d`; CI runs a Redis service).
   Worker tests commit real rows and fail if other queued jobs exist
   (run `supabase db reset` first). RLS tests
   need `supabase start`; locally they skip without it, in CI they fail.
@@ -84,6 +90,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 16 — LLM cost control: budgets, token bucket, semantic cache (branch feat/cost-control)
+- Step 17 — Search at scale benchmark (branch perf/search-scale)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18
