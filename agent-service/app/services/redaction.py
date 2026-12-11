@@ -116,9 +116,22 @@ def chunk_text(text: str, chunk_chars: int) -> list[str]:
     return [c for c in chunks if c]
 
 
+def restore_line_breaks(source: str, output: str) -> str:
+    """Undo escaped line breaks the model sometimes writes into its JSON.
+
+    The redaction eval found the model returning a literal backslash-n
+    instead of a line break in 30 of 33 answers, which would store "\\n"
+    text in place of paragraphs. Only applied when the source itself has no
+    literal backslash-n, so genuine ones are left alone.
+    """
+    if "\\n" in source or "\\n" not in output:
+        return output
+    return output.replace("\\r\\n", "\n").replace("\\n", "\n")
+
+
 async def redact_chunk(chunk: str, index: int, total: int) -> RedactionChunkResult:
     """One LLM call: redact chunk `index` (1-based) of `total`."""
-    return await generate_structured(
+    result = await generate_structured(
         system_prompt=SYSTEM_PROMPT,
         user_prompt=(
             f"Chunk {index} of {total}. Redact it and return the full text.\n\n"
@@ -126,6 +139,9 @@ async def redact_chunk(chunk: str, index: int, total: int) -> RedactionChunkResu
         ),
         output_model=RedactionChunkResult,
         max_output_tokens=32000,
+    )
+    return result.model_copy(
+        update={"redacted_text": restore_line_breaks(chunk, result.redacted_text)}
     )
 
 

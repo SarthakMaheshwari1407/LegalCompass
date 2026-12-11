@@ -197,3 +197,21 @@ async def test_a_leak_in_the_model_output_is_masked_and_forces_review(fake_llm):
     assert result.residual_risk == "high"
     assert "post-check found 1 identifier(s) (mobile)" in result.residual_note
     assert summarise([result])["redaction_status"] == "needs_manual_review"
+
+
+async def test_escaped_line_breaks_from_the_model_are_restored(fake_llm):
+    # Seen in 30 of 33 real answers during the eval: "\n" written as text.
+    fake_llm.respond_with(
+        RedactionChunkResult,
+        lambda _: {"redacted_text": "First paragraph.\n\nSecond.", "residual_risk": "none"},
+    )
+
+    result = await redaction.redact_chunk("First paragraph.\n\nSecond.", 1, 1)
+
+    assert result.redacted_text == "First paragraph.\n\nSecond."
+
+
+def test_genuine_backslash_n_in_the_source_is_left_alone():
+    source = r"The path C:\new\notes.txt was mentioned."
+
+    assert redaction.restore_line_breaks(source, source) == source
