@@ -1,0 +1,456 @@
+"""Row Level Security, tested against the LOCAL Supabase Postgres.
+
+The web app talks to Postgres as the `anon` or `authenticated` role with the
+user's JWT, so RLS policies (plus the privilege-guard triggers) are the real
+access control. These tests impersonate each kind of caller exactly the way
+PostgREST does — `set role` plus the `request.jwt.claims` setting that
+auth.uid() reads — and check what each one can select, insert and update.
+
+Every test runs inside one transaction that is rolled back at the end, so the
+users, posts and submissions created here never reach the database.
+
+Needs `supabase start`. Without a reachable database these tests are skipped,
+unless REQUIRE_DB_TESTS=1 (set in CI), where a missing database is a failure.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import uuid
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+
+import pytest
+
+psycopg = pytest.importorskip("psycopg")
+
+DATABASE_URL = os.getenv(
+    "RLS_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+)
+
+pytestmark = pytest.mark.db
+
+PRIVILEGE_ERRORS = (psycopg.errors.InsufficientPrivilege,)
+
+
+@pytest.fixture(scope="module")
+def connection() -> Iterator[psycopg.Connection]:
+    try:
+        conn = psycopg.connect(DATABASE_URL, autocommit=True, connect_timeout=3)
+    except psycopg.OperationalError as exc:
+        if os.getenv("REQUIRE_DB_TESTS") == "1":
+            raise
+        pytest.skip(f"local Supabase database not reachable ({exc}); run `supabase start`")
+    with conn:
+        yield conn
+
+
+@dataclass
+class World:
+    """One transaction's worth of users and content, plus helpers to act as them."""
+
+    conn: psycopg.Connection
+    ids: dict[str, uuid.UUID] = field(default_factory=dict)
+
+    # ----- acting as someone ---------------------------------------------
+
+    def act_as(self, who: str | None) -> None:
+        """Become `who`: None = signed-out visitor, "service" = agent-service,
+        otherwise one of the users created in build()."""
+        self.conn.execute("reset role")
+        if who is None:
+            claims, role = {"role": "anon"}, "anon"
+        elif who == "service":
+            claims, role = {"role": "service_role"}, None
+        else:
+            claims, role = {"sub": str(self.ids[who]), "role": "authenticated"}, "authenticated"
+        self.conn.execute(
+            "select set_config('request.jwt.claims', %s, true)", [json.dumps(claims)]
+        )
+        if role:
+            self.conn.execute(f"set local role {role}")
+
+    # ----- querying ------------------------------------------------------
+
+    def visible(self, table: str) -> set[uuid.UUID]:
+        return {row[0] for row in self.conn.execute(f"select id from {table}")}
+
+    def scalar(self, sql: str, params: list | None = None):
+        row = self.conn.execute(sql, params or []).fetchone()
+        return row[0] if row else None
+
+    def rowcount(self, sql: str, params: list | None = None) -> int:
+        with self.conn.transaction():
+            return self.conn.execute(sql, params or []).rowcount
+
+    def is_denied(self, sql: str, params: list | None = None) -> bool:
+        """True if Postgres refuses the statement with a privilege error.
+
+        Runs inside a savepoint so a refusal doesn't abort the test's
+        transaction.
+        """
+        try:
+            with self.conn.transaction():
+                self.conn.execute(sql, params or [])
+        except PRIVILEGE_ERRORS:
+            return True
+        return False
+
+    # ----- setup ---------------------------------------------------------
+
+    def new_user(self, name: str, role: str) -> uuid.UUID:
+        user_id = uuid.uuid4()
+        self.ids[name] = user_id
+        # handle_new_user() creates the profile row as 'individual'.
+        self.conn.execute(
+            "insert into auth.users (id, email, raw_user_meta_data) values (%s, %s, %s)",
+            [user_id, f"{name}-{user_id}@rls.test", json.dumps({"display_name": name})],
+        )
+        self.conn.execute("update profiles set role = %s where id = %s", [role, user_id])
+        return user_id
+
+    def new_org(self, name: str, *, verified: bool) -> uuid.UUID:
+        org_id = self.new_user(name, "org")
+        self.conn.execute(
+            "insert into organizations (id, org_name, verified) values (%s, %s, %s)",
+            [org_id, name, verified],
+        )
+        return org_id
+
+    def new_post(self, name: str, org: str, *, status: str, visibility: str) -> uuid.UUID:
+        post_id = uuid.uuid4()
+        self.ids[name] = post_id
+        self.conn.execute(
+            """insert into posts (id, org_id, title, problem, context, approach,
+                                  evidence_outcome, key_takeaway, status, visibility)
+               values (%s, %s, %s, 'p', 'c', 'a', 'e', 'k', %s, %s)""",
+            [post_id, self.ids[org], name, status, visibility],
+        )
+        return post_id
+
+    def new_submission(self, name: str, org: str) -> uuid.UUID:
+        submission_id = uuid.uuid4()
+        self.ids[name] = submission_id
+        self.conn.execute(
+            """insert into raw_submissions (id, org_id, source_type, storage_path,
+                                            redaction_status, redacted_text)
+               values (%s, %s, 'session_notes', %s, 'cleared', 'redacted body')""",
+            [submission_id, self.ids[org], f"{self.ids[org]}/{name}.txt"],
+        )
+        return submission_id
+
+    def new_comment(self, name: str, post: str, author: str) -> uuid.UUID:
+        comment_id = uuid.uuid4()
+        self.ids[name] = comment_id
+        self.conn.execute(
+            "insert into comments (id, post_id, author_id, body) values (%s, %s, %s, 'hi')",
+            [comment_id, self.ids[post], self.ids[author]],
+        )
+        return comment_id
+
+    def build(self) -> None:
+        self.act_as("service")  # the guard triggers let the service role set anything
+        self.new_user("reader", "individual")
+        self.new_user("admin", "admin")
+        self.new_org("org_a", verified=True)
+        self.new_org("org_b", verified=True)
+        self.new_org("org_new", verified=False)
+
+        self.new_post("public_post", "org_a", status="approved", visibility="public")
+        self.new_post("registered_post", "org_a", status="approved", visibility="registered")
+        self.new_post("members_post", "org_b", status="approved", visibility="verified_org")
+        self.new_post("draft_a", "org_a", status="draft", visibility="public")
+        self.new_post("draft_b", "org_b", status="draft", visibility="public")
+
+        self.new_submission("submission_a", "org_a")
+        self.new_submission("submission_b", "org_b")
+
+        self.new_comment("comment_on_public", "public_post", "org_b")
+        self.new_comment("comment_on_draft", "draft_a", "org_a")
+
+
+@pytest.fixture
+def world(connection) -> Iterator[World]:
+    with connection.transaction(force_rollback=True):
+        w = World(connection)
+        w.build()
+        yield w
+
+
+def ids(world: World, *names: str) -> set[uuid.UUID]:
+    return {world.ids[n] for n in names}
+
+
+ALL_POSTS = ("public_post", "registered_post", "members_post", "draft_a", "draft_b")
+POST_INSERT = """insert into posts (org_id, title, problem, context, approach,
+                                    evidence_outcome, key_takeaway, status)
+                 values (%s, 't', 'p', 'c', 'a', 'e', 'k', %s)"""
+
+
+# ---------------------------------------------------------------------------
+# posts
+# ---------------------------------------------------------------------------
+
+
+def test_anonymous_sees_only_public_approved_posts(world):
+    world.act_as(None)
+
+    assert world.visible("posts") & ids(world, *ALL_POSTS) == ids(world, "public_post")
+
+
+def test_reader_cannot_see_draft_or_members_only_posts(world):
+    world.act_as("reader")
+
+    assert world.visible("posts") & ids(world, *ALL_POSTS) == ids(
+        world, "public_post", "registered_post"
+    )
+
+
+def test_unverified_org_does_not_get_members_only_posts(world):
+    world.act_as("org_new")
+
+    assert world.ids["members_post"] not in world.visible("posts")
+
+
+def test_verified_org_sees_members_posts_and_its_own_drafts_only(world):
+    world.act_as("org_a")
+
+    assert world.visible("posts") & ids(world, *ALL_POSTS) == ids(
+        world, "public_post", "registered_post", "members_post", "draft_a"
+    )
+
+
+def test_admin_sees_every_post(world):
+    world.act_as("admin")
+
+    assert ids(world, *ALL_POSTS) <= world.visible("posts")
+
+
+def test_reader_and_unverified_org_cannot_create_posts(world):
+    for who in ("reader", "org_new"):
+        world.act_as(who)
+        assert world.is_denied(POST_INSERT, [world.ids[who], "draft"]), who
+
+
+def test_verified_org_can_draft_but_not_self_publish(world):
+    world.act_as("org_a")
+
+    assert not world.is_denied(POST_INSERT, [world.ids["org_a"], "draft"])
+    assert world.is_denied(POST_INSERT, [world.ids["org_a"], "approved"])
+
+
+def test_org_cannot_post_as_another_org(world):
+    world.act_as("org_a")
+
+    assert world.is_denied(POST_INSERT, [world.ids["org_b"], "draft"])
+
+
+def test_org_cannot_edit_another_orgs_post(world):
+    world.act_as("org_a")
+
+    changed = world.rowcount(
+        "update posts set title = 'hijacked' where id = %s", [world.ids["draft_b"]]
+    )
+
+    assert changed == 0
+
+
+def test_org_cannot_approve_its_own_post(world):
+    world.act_as("org_a")
+
+    assert world.is_denied(
+        "update posts set status = 'approved' where id = %s", [world.ids["draft_a"]]
+    )
+
+
+def test_reader_cannot_edit_any_post(world):
+    world.act_as("reader")
+
+    assert world.rowcount("update posts set title = 'x' where id = %s", [world.ids["public_post"]]) == 0
+
+
+# ---------------------------------------------------------------------------
+# raw_submissions
+# ---------------------------------------------------------------------------
+
+SUBMISSIONS = ("submission_a", "submission_b")
+SUBMISSION_INSERT = """insert into raw_submissions (org_id, source_type, storage_path,
+                                                    redaction_status, redacted_text)
+                       values (%s, 'session_notes', %s, %s, %s) returning id"""
+
+
+@pytest.mark.parametrize("who", [None, "reader", "org_new"])
+def test_outsiders_see_no_raw_submissions(world, who):
+    world.act_as(who)
+
+    assert world.visible("raw_submissions") & ids(world, *SUBMISSIONS) == set()
+
+
+def test_org_a_cannot_see_org_bs_raw_submissions(world):
+    world.act_as("org_a")
+
+    assert world.visible("raw_submissions") & ids(world, *SUBMISSIONS) == ids(world, "submission_a")
+
+
+def test_admin_sees_all_raw_submissions(world):
+    world.act_as("admin")
+
+    assert ids(world, *SUBMISSIONS) <= world.visible("raw_submissions")
+
+
+def test_unverified_org_cannot_upload(world):
+    org = world.ids["org_new"]
+    world.act_as("org_new")
+
+    assert world.is_denied(SUBMISSION_INSERT, [org, f"{org}/x.txt", "processing", None])
+
+
+def test_upload_cannot_skip_redaction(world):
+    org = world.ids["org_a"]
+    world.act_as("org_a")
+
+    new_id = world.scalar(SUBMISSION_INSERT, [org, f"{org}/x.txt", "cleared", "fake clean text"])
+
+    status, text = world.conn.execute(
+        "select redaction_status, redacted_text from raw_submissions where id = %s", [new_id]
+    ).fetchone()
+    assert (status, text) == ("processing", None)
+
+
+def test_upload_must_live_in_the_uploaders_own_folder(world):
+    world.act_as("org_a")
+
+    assert world.is_denied(
+        SUBMISSION_INSERT,
+        [world.ids["org_a"], f"{world.ids['org_b']}/x.txt", "processing", None],
+    )
+
+
+def test_org_cannot_clear_its_own_redaction(world):
+    world.act_as("service")
+    world.conn.execute(
+        "update raw_submissions set redaction_status = 'needs_manual_review' where id = %s",
+        [world.ids["submission_a"]],
+    )
+    world.act_as("org_a")
+
+    world.rowcount(
+        "update raw_submissions set redaction_status = 'cleared' where id = %s",
+        [world.ids["submission_a"]],
+    )
+
+    status = world.scalar(
+        "select redaction_status from raw_submissions where id = %s", [world.ids["submission_a"]]
+    )
+    assert status == "needs_manual_review"
+
+
+def test_org_cannot_update_another_orgs_submission(world):
+    world.act_as("org_a")
+
+    changed = world.rowcount(
+        "update raw_submissions set original_filename = 'x' where id = %s",
+        [world.ids["submission_b"]],
+    )
+
+    assert changed == 0
+
+
+# ---------------------------------------------------------------------------
+# comments
+# ---------------------------------------------------------------------------
+
+COMMENT_INSERT = "insert into comments (post_id, author_id, body) values (%s, %s, 'hello')"
+
+
+def test_comments_on_drafts_are_hidden_from_other_users(world):
+    for who in (None, "reader", "org_b"):
+        world.act_as(who)
+        visible = world.visible("comments")
+        assert world.ids["comment_on_draft"] not in visible, who
+        assert world.ids["comment_on_public"] in visible, who
+
+
+def test_post_owner_and_admin_see_draft_comments(world):
+    for who in ("org_a", "admin"):
+        world.act_as(who)
+        assert world.ids["comment_on_draft"] in world.visible("comments"), who
+
+
+def test_anonymous_and_reader_cannot_comment(world):
+    world.act_as(None)
+    assert world.is_denied(COMMENT_INSERT, [world.ids["public_post"], world.ids["reader"]])
+
+    world.act_as("reader")
+    assert world.is_denied(COMMENT_INSERT, [world.ids["public_post"], world.ids["reader"]])
+
+
+def test_org_can_comment_on_published_posts_only(world):
+    world.act_as("org_b")
+
+    assert not world.is_denied(COMMENT_INSERT, [world.ids["public_post"], world.ids["org_b"]])
+    assert world.is_denied(COMMENT_INSERT, [world.ids["draft_a"], world.ids["org_b"]])
+
+
+def test_cannot_comment_as_someone_else(world):
+    world.act_as("org_b")
+
+    assert world.is_denied(COMMENT_INSERT, [world.ids["public_post"], world.ids["org_a"]])
+
+
+def test_cannot_edit_someone_elses_comment(world):
+    world.act_as("org_a")
+
+    changed = world.rowcount(
+        "update comments set body = 'edited' where id = %s", [world.ids["comment_on_public"]]
+    )
+
+    assert changed == 0
+
+
+# ---------------------------------------------------------------------------
+# organizations and profiles — privilege escalation
+# ---------------------------------------------------------------------------
+
+
+def test_org_cannot_set_its_own_verified_flag(world):
+    world.act_as("org_new")
+
+    world.rowcount("update organizations set verified = true where id = %s", [world.ids["org_new"]])
+
+    world.act_as("service")
+    assert world.scalar(
+        "select verified from organizations where id = %s", [world.ids["org_new"]]
+    ) is False
+
+
+def test_new_org_cannot_register_itself_as_verified(world):
+    world.act_as("service")
+    user_id = world.new_user("fresh", "org")
+    world.act_as("fresh")
+
+    world.conn.execute(
+        "insert into organizations (id, org_name, verified) values (%s, 'Fresh', true)", [user_id]
+    )
+
+    world.act_as("service")
+    assert world.scalar("select verified from organizations where id = %s", [user_id]) is False
+
+
+def test_user_cannot_promote_themselves_to_admin(world):
+    world.act_as("reader")
+
+    world.rowcount("update profiles set role = 'admin' where id = %s", [world.ids["reader"]])
+
+    assert world.scalar("select role from profiles where id = %s", [world.ids["reader"]]) == "individual"
+
+
+def test_admin_can_verify_an_org(world):
+    world.act_as("admin")
+
+    world.rowcount("update organizations set verified = true where id = %s", [world.ids["org_new"]])
+
+    assert world.scalar(
+        "select verified from organizations where id = %s", [world.ids["org_new"]]
+    ) is True
