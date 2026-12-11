@@ -16,6 +16,7 @@ SPRINT MODE: ON
 - Step 13 — Hybrid redaction + measured accuracy — PR #13 — merged 2026-12-11
   (eval PARTIAL; Sarthak chose to merge now and finish the numbers later)
 - Step 14 — Audit log, encryption, retention — PR #14 — merged 2026-12-11 (tag v0.3-redaction-and-privacy)
+- Step 12 — Benchmark (simulated LLM) — PR #15 — merged 2026-12-11 (tag v0.2-pipeline)
 
 ## In progress
 - (none)
@@ -28,6 +29,9 @@ SPRINT MODE: ON
   (branch docs/redaction-eval-results), then tag `v0.3-redaction-eval`.
 - The same free-tier quota is shared with the app's AI features: when it is used
   up, AI routes fail until the daily reset.
+- Benchmark (Step 12): run once per config with differing document mixes (script
+  since fixed to reuse one seed). Re-run for a like-for-like table; consider a
+  Poisson-arrival mode for per-upload latency.
 - Privacy (Step 14) gaps, see docs/PRIVACY.md: rejected/failed submissions are
   not purged by retention yet; the worker connects as `postgres` (production
   needs a dedicated role); the audit chain should be anchored outside the DB.
@@ -74,8 +78,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 12 — Benchmark (branch perf/benchmark)
-  (PROMPTS.md says to run Step 19, the README, at the end of Phase 1; skipped
-  on purpose: Sarthak asked to run it himself at the end via Prompt C.)
+- Step 11 — Metrics + structured logs (branch feat/observability)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18
