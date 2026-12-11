@@ -578,3 +578,33 @@ async def test_each_sweep_schedules_the_next(seed, storage, sweeper):
            from ingestion_jobs where stage = 'retention_sweep' and status = 'queued'"""
     ).fetchone()
     assert waiting == (1, True)  # exactly one, about an hour out
+
+
+# ---------------------------------------------------------------------------
+# AI budget and usage attribution in the worker
+# ---------------------------------------------------------------------------
+
+
+async def test_worker_usage_is_charged_to_the_submissions_org(seed, worker, fake_llm):
+    fake_llm.respond_with(RedactionChunkResult, clean_redaction)
+    submission = extracted(seed, "Ramesh called about the camp.")
+
+    await step(worker)
+
+    rows = seed.conn.execute(
+        "select feature, model, input_tokens > 0, cost_usd > 0 from llm_usage where org_id = %s",
+        [seed.org_id],
+    ).fetchall()
+    assert rows == [("worker:redact", "fake", True, True)]
+    assert seed.job(submission, "redact")["status"] == "succeeded"
+
+
+async def test_worker_stops_spending_when_the_org_budget_is_used(seed, worker, fake_llm):
+    seed.conn.execute("update organizations set ai_monthly_budget_usd = 0 where id = %s", [seed.org_id])
+    submission = extracted(seed, "Text that would cost tokens to redact.")
+
+    await step(worker)
+
+    job = seed.job(submission, "redact")
+    assert job["status"] == "dead" and "monthly AI budget" in job["last_error"]
+    assert fake_llm.calls == []  # nothing was spent

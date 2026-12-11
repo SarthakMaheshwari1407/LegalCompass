@@ -14,6 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.deps import verify_internal_key
+from app.services.ai_guard import ai_guard
 from app.main import app
 from app.routers import library_query as library_router
 from app.schemas.response_schemas import DraftClaim, LibraryDraft, SupportCheck
@@ -249,7 +250,9 @@ def test_the_endpoint_streams_ndjson_events(monkeypatch, fake_llm):
     monkeypatch.setattr(library_router, "get_supabase_admin_client", lambda: None)
     monkeypatch.setattr(library_router, "SupabaseRetriever", lambda client: FakeRetriever([CAMPS]))
     monkeypatch.setattr(library_router, "embed_query", no_embedding)
+    monkeypatch.setattr(library_router, "SupabaseAnswerCache", lambda client: None)
     app.dependency_overrides[verify_internal_key] = lambda: None
+    app.dependency_overrides[ai_guard] = lambda: None
     try:
         response = TestClient(app).post("/library-query", json={"question": "How did camps work?"})
     finally:
