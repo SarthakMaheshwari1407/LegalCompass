@@ -23,8 +23,8 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -42,8 +42,8 @@ jobs:
       # In CI a missing database is a failure, not a reason to skip RLS tests.
       REQUIRE_DB_TESTS: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -54,9 +54,11 @@ jobs:
       # The same local Supabase stack a developer runs, built from
       # supabase/migrations. Services the tests never touch are skipped to
       # save start-up time. No remote project is involved.
+      # Pinned: "latest" makes an extra GitHub API call that can be rate-limited,
+      # and a pinned CLI means a new release can't break CI by surprise.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
       - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
 
       - name: Install Python dependencies
