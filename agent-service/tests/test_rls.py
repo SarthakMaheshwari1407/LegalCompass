@@ -56,13 +56,16 @@ class World:
     # ----- acting as someone ---------------------------------------------
 
     def act_as(self, who: str | None) -> None:
-        """Become `who`: None = signed-out visitor, "service" = agent-service,
-        otherwise one of the users created in build()."""
+        """Become `who`: None = signed-out visitor, "service" = superuser with
+        service-role claims (for test setup), "service_role" = the real role
+        agent-service connects as, otherwise one of the users from build()."""
         self.conn.execute("reset role")
         if who is None:
             claims, role = {"role": "anon"}, "anon"
         elif who == "service":
             claims, role = {"role": "service_role"}, None
+        elif who == "service_role":
+            claims, role = {"role": "service_role"}, "service_role"
         else:
             claims, role = {"sub": str(self.ids[who]), "role": "authenticated"}, "authenticated"
         self.conn.execute(
@@ -454,3 +457,194 @@ def test_admin_can_verify_an_org(world):
     assert world.scalar(
         "select verified from organizations where id = %s", [world.ids["org_new"]]
     ) is True
+
+
+
+# ---------------------------------------------------------------------------
+# ingestion_jobs, submission_progress, idempotent uploads (Step 6)
+# ---------------------------------------------------------------------------
+
+JOBS = "select id from ingestion_jobs where submission_id = %s"
+
+
+def jobs_of(world: World, submission: str) -> list[tuple]:
+    return world.conn.execute(
+        "select stage::text, status::text, attempts from ingestion_jobs where submission_id = %s",
+        [world.ids[submission]],
+    ).fetchall()
+
+
+def visible_job_submissions(world: World) -> set[uuid.UUID]:
+    rows = world.conn.execute("select submission_id from ingestion_jobs").fetchall()
+    return {row[0] for row in rows} & ids(world, *SUBMISSIONS)
+
+
+def test_every_new_submission_gets_one_queued_extract_job(world):
+    world.act_as("service")
+
+    assert jobs_of(world, "submission_a") == [("extract", "queued", 0)]
+    assert jobs_of(world, "submission_b") == [("extract", "queued", 0)]
+
+
+def test_org_upload_and_its_job_commit_or_roll_back_together(world):
+    org = world.ids["org_a"]
+    world.act_as("org_a")
+
+    # Kept: the upload and its job are both there.
+    kept = world.scalar(SUBMISSION_INSERT, [org, f"{org}/kept.txt", "processing", None])
+    assert world.scalar("select count(*) from ingestion_jobs where submission_id = %s", [kept]) == 1
+
+    # Rolled back: neither the upload nor its job survives.
+    with world.conn.transaction(force_rollback=True):
+        lost = world.scalar(SUBMISSION_INSERT, [org, f"{org}/lost.txt", "processing", None])
+    world.act_as("service")
+    assert world.scalar("select count(*) from raw_submissions where id = %s", [lost]) == 0
+    assert world.scalar("select count(*) from ingestion_jobs where submission_id = %s", [lost]) == 0
+
+
+def test_orgs_see_only_their_own_jobs(world):
+    world.act_as("org_a")
+    assert visible_job_submissions(world) == ids(world, "submission_a")
+
+    world.act_as("org_b")
+    assert visible_job_submissions(world) == ids(world, "submission_b")
+
+
+@pytest.mark.parametrize("who", [None, "reader", "org_new"])
+def test_outsiders_see_no_jobs(world, who):
+    world.act_as(who)
+
+    assert visible_job_submissions(world) == set()
+
+
+def test_admin_sees_all_jobs(world):
+    world.act_as("admin")
+
+    assert visible_job_submissions(world) == ids(world, *SUBMISSIONS)
+
+
+@pytest.mark.parametrize("who", [None, "reader", "org_a", "admin"])
+def test_only_the_service_role_writes_jobs(world, who):
+    submission = world.ids["submission_a"]
+    world.act_as(who)
+
+    assert world.is_denied(
+        "insert into ingestion_jobs (submission_id, stage) values (%s, 'redact')", [submission]
+    )
+    assert world.is_denied(
+        "update ingestion_jobs set status = 'succeeded' where submission_id = %s", [submission]
+    )
+    assert world.is_denied("delete from ingestion_jobs where submission_id = %s", [submission])
+
+
+def test_service_role_can_claim_a_job(world):
+    world.act_as("service_role")
+
+    claimed = world.rowcount(
+        """update ingestion_jobs
+           set status = 'running', attempts = attempts + 1,
+               locked_by = 'worker-1', lease_until = now() + interval '30 seconds'
+           where submission_id = %s and stage = 'extract' and status = 'queued'""",
+        [world.ids["submission_a"]],
+    )
+
+    assert claimed == 1
+    assert jobs_of(world, "submission_a") == [("extract", "running", 1)]
+
+
+def test_updated_at_moves_on_every_update(world):
+    world.act_as("service")
+    job_id = world.scalar(JOBS, [world.ids["submission_a"]])
+    # Back-date with triggers paused (otherwise the trigger under test would
+    # reset it straight to now()).
+    world.conn.execute("set local session_replication_role = replica")
+    world.conn.execute(
+        "update ingestion_jobs set updated_at = now() - interval '1 hour' where id = %s", [job_id]
+    )
+    world.conn.execute("set local session_replication_role = origin")
+    before = world.scalar("select updated_at from ingestion_jobs where id = %s", [job_id])
+
+    world.conn.execute("update ingestion_jobs set attempts = 1 where id = %s", [job_id])
+
+    assert world.scalar("select updated_at from ingestion_jobs where id = %s", [job_id]) > before
+
+
+def test_one_job_per_stage_per_submission(world):
+    world.act_as("service")
+
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        with world.conn.transaction():
+            world.conn.execute(
+                "insert into ingestion_jobs (submission_id, stage) values (%s, 'extract')",
+                [world.ids["submission_a"]],
+            )
+
+
+def test_deleting_a_submission_deletes_its_jobs(world):
+    world.act_as("service")
+
+    world.conn.execute("delete from raw_submissions where id = %s", [world.ids["submission_a"]])
+
+    assert jobs_of(world, "submission_a") == []
+
+
+PROGRESS = "select stage::text, status::text from submission_progress where submission_id = %s"
+
+
+def test_progress_shows_the_latest_stage(world):
+    world.act_as("service")
+    world.conn.execute(
+        "update ingestion_jobs set status = 'succeeded' where submission_id = %s",
+        [world.ids["submission_a"]],
+    )
+    world.conn.execute(
+        "insert into ingestion_jobs (submission_id, stage) values (%s, 'redact')",
+        [world.ids["submission_a"]],
+    )
+    world.act_as("org_a")
+
+    rows = world.conn.execute(PROGRESS, [world.ids["submission_a"]]).fetchall()
+
+    assert rows == [("redact", "queued")]
+
+
+def test_progress_is_private_to_the_owner_and_admins(world):
+    for who in ("org_b", "reader"):
+        world.act_as(who)
+        assert world.conn.execute(PROGRESS, [world.ids["submission_a"]]).fetchall() == [], who
+
+    world.act_as("admin")
+    assert world.conn.execute(PROGRESS, [world.ids["submission_a"]]).fetchall() == [
+        ("extract", "queued")
+    ]
+
+    world.act_as(None)
+    assert world.is_denied("select * from submission_progress")
+
+
+IDEMPOTENT_INSERT = """insert into raw_submissions (org_id, source_type, storage_path, client_request_id)
+                       values (%s, 'session_notes', %s, %s)"""
+
+
+def test_a_retried_upload_cannot_create_a_second_submission(world):
+    org = world.ids["org_a"]
+    request_id = uuid.uuid4()
+    world.act_as("org_a")
+    world.conn.execute(IDEMPOTENT_INSERT, [org, f"{org}/a.txt", request_id])
+
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        with world.conn.transaction():
+            world.conn.execute(IDEMPOTENT_INSERT, [org, f"{org}/a.txt", request_id])
+
+
+def test_request_ids_only_need_to_be_unique_per_org(world):
+    request_id = uuid.uuid4()
+    for who in ("org_a", "org_b"):
+        world.act_as(who)
+        org = world.ids[who]
+        world.conn.execute(IDEMPOTENT_INSERT, [org, f"{org}/a.txt", request_id])
+
+    world.act_as("service")
+    assert world.scalar(
+        "select count(*) from raw_submissions where client_request_id = %s", [request_id]
+    ) == 2
