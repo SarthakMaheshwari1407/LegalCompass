@@ -20,11 +20,18 @@ SPRINT MODE: ON
 - Step 11 — Metrics + structured logs — PR #16 — merged 2026-12-11
 - Step 15 — Ask the library, verified citations — PR #17 — merged 2026-12-11 (eval partial)
 - Step 16 — LLM cost control — PR #18 — merged 2026-12-11
+- Step 17 — Search at scale benchmark — PR #19 — merged 2026-12-11
 
 ## In progress
 - (none)
 
 ## Known issues / decisions to revisit
+- Search at scale (Step 17, docs/SEARCH_BENCHMARKS.md): at 100k synthetic posts
+  /api/search p95 is over 500 ms even at 1 rps; throughput tops out at ~4-5 rps.
+  Bottleneck: Postgres CPU. `ILIKE '%q%'` on 4 columns is a sequential scan, and the posts
+  RLS policies call auth.uid()/is_verified_org() per row (343 ms vs 117 ms without RLS).
+  Fix in its own PR: full-text search via posts_fts_idx (or pg_trgm) and the
+  `(select auth.uid())` policy form (434 -> 272 ms in a rolled-back test); then re-run k6.
 - Cost control (Step 16): Redis must run (`docker compose up -d`), or every AI
   route answers 503 (fail closed). LLM prices are ASSUMED defaults; set
   LLM_PRICE_*_PER_MTOK. Embedding calls aren't counted in budgets yet. Cache
@@ -90,6 +97,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 17 — Search at scale benchmark (branch perf/search-scale)
+- Step 18 — One-command run + live demo (branch chore/deploy)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18
