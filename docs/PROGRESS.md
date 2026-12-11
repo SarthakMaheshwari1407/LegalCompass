@@ -11,6 +11,7 @@ SPRINT MODE: ON
 - Step 6 — Job queue: schema — PR #8 — merged 2026-12-11
 - Step 7 — Worker core + correctness tests — PR #9 — merged 2026-12-11 (tag v0.1-cleanup-and-queue)
 - Step 8 — Real pipeline stages — PR #10 — merged 2026-12-11
+- Step 9 — Async API + status in the UI — PR #11 — merged 2026-12-11
 
 ## In progress
 - (none)
@@ -39,11 +40,14 @@ SPRINT MODE: ON
   go through raw uploads (extraction + redaction first).
 - `web/next-env.d.ts` is untracked (generated); use `npm run typecheck`
   (`next typegen && tsc --noEmit`), which CI also runs.
-- Ingestion is asynchronous (Step 8): uploads return 202 and the worker
-  (`python -m app.worker`) must be running for anything to happen. The
-  synchronous `/ingest/redact` route is gone. Step 9 adds idempotent
-  uploads (`client_request_id` is in the DB, not sent yet), the status API
-  and polling.
+- Ingestion is asynchronous: uploads return 202 and the worker
+  (`python -m app.worker`) must be running for anything to happen.
+  Uploads are idempotent per `client_request_id`; the submission page polls
+  `/api/submissions/[id]/status` every 2s (stops on draft ready, failed or
+  waiting for review).
+- Web unit tests: vitest (`npm test`, runs in CI); 20 tests. The polling
+  component itself is not unit-tested (only its pure logic) and was checked
+  through the API and server render, not in a real browser.
 - Without `GEMINI_API_KEY`, embed jobs end `dead` ("no embedding
   provider"). Step 10's dead-letter Requeue can rerun them once a key is set.
 - Pre-existing: a post linked from `raw_submissions.linked_post_id` can't
@@ -55,6 +59,6 @@ SPRINT MODE: ON
 - Full list of security / mock-data problems: docs/ONBOARDING.md section 5.
 
 ## Next step
-- Step 9 — Async API + status in the UI (branch feat/async-ingest-api)
+- Step 10 — Admin queue page + dead-letter queue (branch feat/admin-queue)
 
 Sprint order: 1, 2, 3, 4, 4b, 5, 6, 7, 8, 9, 10, 13, 14, 12, 11, 15, 16, 17, 18
