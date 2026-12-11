@@ -188,6 +188,9 @@ type RawSubmission = {
   redaction_status: RedactionStatus;
   redaction_error: string | null;
   linked_post_id: string | null;
+  /** admin who cleared the redaction in the ingestion queue */
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   created_at: string;
 };
 
@@ -323,6 +326,8 @@ export type Database = {
           | "redaction_status"
           | "redaction_error"
           | "linked_post_id"
+          | "reviewed_by"
+          | "reviewed_at"
           | "created_at"
         >
       >;
@@ -371,6 +376,10 @@ export type Database = {
       is_verified_org: { Args: { check_id: string }; Returns: boolean };
       is_verified_reviewer: { Args: Record<string, never>; Returns: boolean };
       is_privileged_actor: { Args: Record<string, never>; Returns: boolean };
+      check_rate_limit: {
+        Args: { p_bucket: string; p_limit: number; p_window_seconds: number };
+        Returns: Array<{ allowed: boolean; retry_after_seconds: number }>;
+      };
     };
     Enums: {
       user_role: UserRole;

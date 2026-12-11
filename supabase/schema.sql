@@ -212,6 +212,7 @@ begin
     or new.tags                 is distinct from old.tags
     or new.image_url            is distinct from old.image_url
     or new.visibility           is distinct from old.visibility
+    or new.is_anonymous         is distinct from old.is_anonymous
   ) then
     new.status := 'pending';
     new.approved_by := null;
@@ -387,6 +388,9 @@ create table raw_submissions (
   redaction_error text,
 
   linked_post_id uuid references posts(id),
+  -- who confirmed the redaction in the admin ingestion queue, and when
+  reviewed_by uuid references profiles(id),
+  reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
 create index raw_submissions_org_idx on raw_submissions (org_id);
@@ -547,6 +551,8 @@ begin
     new.redaction_error := old.redaction_error;
     new.storage_path := old.storage_path;
     new.extracted_text := old.extracted_text;
+    new.reviewed_by := old.reviewed_by;
+    new.reviewed_at := old.reviewed_at;
   end if;
 
   return new;
@@ -556,6 +562,53 @@ $$;
 create trigger trg_raw_submissions_redaction_guard
 before update on public.raw_submissions
 for each row execute function public.prevent_redaction_self_clearance();
+
+-- The guards above only cover UPDATE. RLS decides which rows a user may
+-- insert, not which values, so INSERTs get the same protection.
+create or replace function public.guard_organization_insert()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_privileged_actor() then
+    new.verified := false;
+    new.verified_at := null;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger trg_organizations_insert_guard
+before insert on public.organizations
+for each row execute function public.guard_organization_insert();
+
+create or replace function public.guard_raw_submission_insert()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_privileged_actor() then
+    -- A new upload always starts unredacted; only agent-service and admins
+    -- move it on from here.
+    new.redaction_status := 'processing';
+    new.redacted_text := null;
+    new.redaction_report := null;
+    new.redaction_error := null;
+    new.extracted_text := null;
+    new.reviewed_by := null;
+    new.reviewed_at := null;
+
+    -- The file must live in the uploader's own storage folder.
+    if split_part(new.storage_path, '/', 1) <> auth.uid()::text then
+      raise exception 'storage_path must be inside your own folder'
+        using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger trg_raw_submissions_insert_guard
+before insert on public.raw_submissions
+for each row execute function public.guard_raw_submission_insert();
 
 -- ============================================================
 -- ROW LEVEL SECURITY
@@ -634,7 +687,10 @@ create policy posts_admin_all on posts for all using (is_admin()) with check (is
 create policy revisions_select on post_revisions for select using (
   exists (select 1 from posts p where p.id = post_id and (p.org_id = auth.uid() or is_admin()))
 );
-create policy revisions_insert on post_revisions for insert with check (editor_id = auth.uid());
+create policy revisions_insert on post_revisions for insert with check (
+  editor_id = auth.uid()
+  and exists (select 1 from posts p where p.id = post_id and (p.org_id = auth.uid() or is_admin()))
+);
 
 -- ---------- comments ----------
 create policy comments_select on comments for select using (
@@ -748,7 +804,7 @@ create policy reports_admin_update on reports for update using (is_admin()) with
 create policy raw_submissions_select_own on raw_submissions
   for select using (org_id = auth.uid() or is_admin());
 create policy raw_submissions_insert_own on raw_submissions
-  for insert with check (org_id = auth.uid());
+  for insert with check (org_id = auth.uid() and is_verified_org(auth.uid()));
 -- An org may link a cleared submission to a post it drafts. The
 -- trg_raw_submissions_redaction_guard trigger above reverts any attempt to
 -- edit redacted_text or redaction_status through this policy.
@@ -767,6 +823,64 @@ create policy rag_logs_select on rag_chat_logs
 -- VIEW GRANTS
 -- Views are not covered by the table GRANTs Supabase applies automatically.
 -- ============================================================
+-- ============================================================
+-- Rate limiting for the LLM routes (per user, fixed window)
+-- ============================================================
+create table api_rate_limits (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  bucket text not null,
+  window_start timestamptz not null,
+  request_count integer not null,
+  primary key (user_id, bucket, window_start)
+);
+
+-- No policies: counters are only reachable through check_rate_limit.
+alter table api_rate_limits enable row level security;
+
+-- One atomic INSERT ... ON CONFLICT DO UPDATE per request, so concurrent
+-- requests can't both read the same count and both slip under the limit.
+create or replace function public.check_rate_limit(
+  p_bucket text,
+  p_limit integer,
+  p_window_seconds integer
+)
+returns table (allowed boolean, retry_after_seconds integer)
+language plpgsql security definer set search_path = public as $$
+declare
+  v_user uuid := auth.uid();
+  v_window timestamptz;
+  v_count integer;
+begin
+  if v_user is null then
+    raise exception 'authentication required' using errcode = '42501';
+  end if;
+  if p_limit < 1 or p_window_seconds < 1 then
+    raise exception 'invalid rate limit' using errcode = '22023';
+  end if;
+
+  v_window := to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds);
+
+  insert into api_rate_limits as l (user_id, bucket, window_start, request_count)
+  values (v_user, p_bucket, v_window, 1)
+  on conflict (user_id, bucket, window_start)
+  do update set request_count = l.request_count + 1
+  returning l.request_count into v_count;
+
+  delete from api_rate_limits
+  where user_id = v_user and bucket = p_bucket and window_start < v_window;
+
+  allowed := v_count <= p_limit;
+  retry_after_seconds := case
+    when allowed then 0
+    else greatest(1, ceil(extract(epoch from (v_window + make_interval(secs => p_window_seconds) - now())))::integer)
+  end;
+  return next;
+end;
+$$;
+
+revoke all on function public.check_rate_limit(text, integer, integer) from public, anon;
+grant execute on function public.check_rate_limit(text, integer, integer) to authenticated;
+
 grant select on post_feedback_summary to anon, authenticated;
 grant select on post_translations to authenticated;
 grant select on raw_submissions_review to authenticated;
