@@ -7,7 +7,9 @@ Real embeddings (Gemini, from agent-service/.env): about 83 embedding calls,
 no generation. Loads the synthetic RAG eval library for a throwaway org and
 asks, as a signed-in reader:
   * the 44 original questions (40 single-source, 4 two-source);
-  * 19 paraphrases, worded to share few keywords with their insight.
+  * 19 paraphrases (most still share a key noun with their insight);
+  * 12 hard paraphrases that avoid the insight's key terms entirely
+    ("money for women whose husbands died", not "widow pensions").
 Reports recall@5 and MRR (1 / rank of the first relevant insight) per mode.
 """
 
@@ -44,11 +46,14 @@ async def main() -> dict:
     from app.worker.db import create_pool
 
     library, questions = load_dataset()
-    paraphrases = json.loads((HERE.parent / "eval" / "rag_dataset" / "paraphrases.json").read_text(encoding="utf-8"))
+    dataset = HERE.parent / "eval" / "rag_dataset"
+    paraphrases = json.loads((dataset / "paraphrases.json").read_text(encoding="utf-8"))
+    hard = json.loads((dataset / "hard_paraphrases.json").read_text(encoding="utf-8"))
     by_id = {q["id"]: q for q in questions}
     sets = {
         "original questions": [(q["question"], q["expected"]) for q in questions if q["kind"] in ("single", "multi")],
         "paraphrases": [(p["question"], by_id[p["of"]]["expected"]) for p in paraphrases],
+        "hard paraphrases (no shared key terms)": [(p["question"], by_id[p["of"]]["expected"]) for p in hard],
     }
 
     cache: dict[str, list[float]] = {}

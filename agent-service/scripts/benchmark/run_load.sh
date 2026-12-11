@@ -13,12 +13,14 @@ TARGET="${1:-search}"
 RATES="${2:-5 10 20 40 80}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/results/load"
+# Docker on Windows (Git Bash) needs a Windows path for the volume mount.
+MOUNT="$(cd "$OUT" && (pwd -W 2>/dev/null || pwd))"
 mkdir -p "$OUT"
 
 printf "| target | requested rps | achieved rps | p50 ms | p95 ms | p99 ms | failed |\n|---|---|---|---|---|---|---|\n"
 for RATE in $RATES; do
-  SUMMARY="$OUT/${TARGET}_${RATE}rps.json"
-  docker run --rm -i -v "$OUT:/out" \
+  SUMMARY="$MOUNT/${TARGET}_${RATE}rps.json"
+  MSYS_NO_PATHCONV=1 docker run --rm -i -v "$MOUNT:/out" \
     -e BASE_URL="${BASE_URL:-http://host.docker.internal:3100}" -e TARGET="$TARGET" -e RATE="$RATE" \
     -e DURATION="${DURATION:-30s}" \
     grafana/k6:0.52.0 run --quiet --summary-export "/out/${TARGET}_${RATE}rps.json" - \
@@ -28,7 +30,7 @@ import json, sys
 path, target, rate = sys.argv[1:]
 m = json.load(open(path))["metrics"]
 d = m["http_req_duration{expected_response:true}"] if "http_req_duration{expected_response:true}" in m else m["http_req_duration"]
-reqs = m["http_reqs"]
+reqs = m["iterations"]  # excludes the one setup login request
 failed = m.get("http_req_failed", {}).get("value", 0)
 print(f"| {target} | {rate} | {reqs['rate']:.1f} | {d['med']:.0f} | {d['p(95)']:.0f} | {d['p(99)']:.0f} | {failed:.1%} |")
 PY
