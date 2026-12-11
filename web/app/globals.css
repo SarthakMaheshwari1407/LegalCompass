@@ -2164,3 +2164,24 @@ a.admin-stat:hover { border-color: var(--brand); }
 .spin { animation: progress-spin 1s linear infinite; }
 @keyframes progress-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* Admin ingestion queue (app/(admin)/ingestion-queue) */
+.queue-stats { margin-bottom: 18px; }
+.queue-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.queue-tab { margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 12px; font-weight: 700; padding: 9px 12px; }
+.queue-tab:hover { color: var(--ink); }
+.queue-tab-active { border-bottom-color: var(--brand); color: var(--ink); }
+.ingestion-reject { display: grid; gap: 8px; margin-top: 12px; max-width: 560px; }
+.ingestion-reject label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+.ingestion-reject textarea { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; padding: 8px 10px; }
+.ingestion-reject button { justify-self: start; }
+.job-stage { text-transform: capitalize; }
+.status-label.job-status-dead { color: var(--failed-strong); }
+.status-label.job-status-succeeded { color: var(--worked-strong); }
+.status-label.job-status-running { color: var(--brand); }
+.status-label.job-status-queued { color: var(--caution-strong); }
+.job-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 12px 0 0; font-size: 12px; }
+.job-facts dt { color: var(--muted); font-weight: 700; }
+.job-facts dd { margin: 0; overflow-wrap: anywhere; }
+.job-error { color: var(--failed-strong); }
+.job-note { color: var(--muted); font-size: 12px; }

@@ -1,65 +1,54 @@
 "use client";
 
-import { Check, ShieldAlert } from "lucide-react";
+import { Check, ShieldAlert, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import {
-  RedactionReviewPanel,
-  type RedactionResult,
-} from "@/components/submissions/RedactionReviewPanel";
+import { RedactionReviewPanel } from "@/components/submissions/RedactionReviewPanel";
 import { Button } from "@/components/ui/Button";
+import type { ReviewItem } from "@/lib/data/ingestionQueue";
 
-export type IngestionRow = {
-  id: string;
-  organizationName: string;
-  originalFilename: string | null;
-  sourceType: string;
-  redactionStatus: RedactionResult["redaction_status"];
-  redactedText: string | null;
-  redactionError: string | null;
-  createdAt: string;
-  report: {
-    findings?: RedactionResult["findings"];
-    residual_risk?: RedactionResult["residual_risk"];
-    chunk_count?: number;
-    reason?: string | null;
-  };
-};
+type Decision = { decision: "approve" } | { decision: "reject"; reason: string };
 
-export function IngestionQueueTable({ initialRows }: { initialRows: IngestionRow[] }) {
+/**
+ * Submissions whose redaction needs a human check. Approve clears the
+ * redaction (the worker then builds a draft post); Reject marks the upload
+ * failed with a reason the organization will see.
+ */
+export function ReviewQueue({ initialItems }: { initialItems: ReviewItem[] }) {
   const router = useRouter();
-  const [rows, setRows] = useState(initialRows);
+  const [items, setItems] = useState(initialItems);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function clearSubmission(row: IngestionRow) {
-    setBusyId(row.id);
+  async function decide(item: ReviewItem, decision: Decision) {
+    setBusyId(item.id);
     setError(null);
-
     try {
       const response = await fetch("/api/admin/ingest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: row.id }),
+        body: JSON.stringify({ id: item.id, ...decision }),
       });
-
       const payload = (await response.json()) as { ok?: boolean; error?: string };
       if (!response.ok || !payload.ok) {
-        throw new Error(payload.error ?? "The clearance could not be saved.");
+        throw new Error(payload.error ?? "The decision could not be saved.");
       }
-
-      setRows((current) => current.filter((item) => item.id !== row.id));
-      router.refresh();
+      setItems((current) => current.filter((row) => row.id !== item.id));
+      setRejectingId(null);
+      setReason("");
+      router.refresh(); // update the stats row
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The clearance could not be saved.");
+      setError(caught instanceof Error ? caught.message : "The decision could not be saved.");
     } finally {
       setBusyId(null);
     }
   }
 
-  if (!rows.length) {
+  if (!items.length) {
     return (
       <div className="quiet-state">
         <Check size={28} aria-hidden="true" />
@@ -73,63 +62,82 @@ export function IngestionQueueTable({ initialRows }: { initialRows: IngestionRow
     <div className="ingestion-list">
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
-      {rows.map((row) => {
-        const result: RedactionResult = {
-          submission_id: row.id,
-          redaction_status: row.redactionStatus,
-          findings: row.report.findings ?? [],
-          residual_risk: row.report.residual_risk,
-          chunk_count: row.report.chunk_count,
-          reason: row.report.reason ?? row.redactionError,
-          redacted_text: row.redactedText,
-        };
+      {items.map((item) => (
+        <article className="ingestion-row" key={item.id}>
+          <div className="ingestion-row-meta">
+            <span className="status-label status-needs_manual_review">needs manual review</span>
+            <span>{item.organizationName}</span>
+            <time>{new Date(item.createdAt).toLocaleDateString("en-IN")}</time>
+          </div>
 
-        return (
-          <article className="ingestion-row" key={row.id}>
-            <div className="ingestion-row-meta">
-              <span className={`status-label status-${row.redactionStatus}`}>
-                {row.redactionStatus.replace(/_/g, " ")}
-              </span>
-              <span>{row.organizationName}</span>
-              <time>{new Date(row.createdAt).toLocaleDateString("en-IN")}</time>
-            </div>
+          <h2>{item.originalFilename ?? "Untitled upload"}</h2>
+          <p className="ingestion-source">{item.sourceType.replace(/_/g, " ")}</p>
 
-            <h2>{row.originalFilename ?? "Untitled upload"}</h2>
-            <p className="ingestion-source">{row.sourceType.replace(/_/g, " ")}</p>
+          <p className="ingestion-flag">
+            <ShieldAlert size={13} aria-hidden="true" />
+            {item.result.reason ?? "Flagged for a human check before use."}
+          </p>
 
-            {row.redactionStatus === "needs_manual_review" ? (
-              <p className="ingestion-flag">
-                <ShieldAlert size={13} aria-hidden="true" />
-                {row.report.reason ?? "Flagged for a human check before use."}
-              </p>
-            ) : null}
+          <div className="ingestion-actions">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setOpenId(openId === item.id ? null : item.id)}
+            >
+              {openId === item.id ? "Hide redaction" : "Review redaction"}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void decide(item, { decision: "approve" })}
+              disabled={busyId === item.id}
+            >
+              <Check size={15} aria-hidden="true" />
+              {busyId === item.id ? "Saving…" : "Approve"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setRejectingId(rejectingId === item.id ? null : item.id);
+                setReason("");
+              }}
+              disabled={busyId === item.id}
+            >
+              <X size={15} aria-hidden="true" />
+              Reject
+            </Button>
+          </div>
 
-            <div className="ingestion-actions">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setOpenId(openId === row.id ? null : row.id)}
-              >
-                {openId === row.id ? "Hide redaction" : "Review redaction"}
+          {rejectingId === item.id ? (
+            <form
+              className="ingestion-reject"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void decide(item, { decision: "reject", reason });
+              }}
+            >
+              <label>
+                <span>Why is it rejected? The organization sees this.</span>
+                <textarea
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  rows={3}
+                  maxLength={1000}
+                  required
+                  minLength={5}
+                />
+              </label>
+              <Button type="submit" disabled={busyId === item.id || reason.trim().length < 5}>
+                Reject upload
               </Button>
-              {row.redactionStatus !== "failed" ? (
-                <Button
-                  type="button"
-                  onClick={() => void clearSubmission(row)}
-                  disabled={busyId === row.id}
-                >
-                  <Check size={15} aria-hidden="true" />
-                  {busyId === row.id ? "Saving…" : "Clear for use"}
-                </Button>
-              ) : null}
-            </div>
+            </form>
+          ) : null}
 
-            {openId === row.id ? (
-              <RedactionReviewPanel result={result} showNextStep={false} />
-            ) : null}
-          </article>
-        );
-      })}
+          {openId === item.id ? (
+            <RedactionReviewPanel result={item.result} showNextStep={false} />
+          ) : null}
+        </article>
+      ))}
     </div>
   );
 }
