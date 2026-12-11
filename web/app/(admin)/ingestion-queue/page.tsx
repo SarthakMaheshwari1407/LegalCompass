@@ -1,52 +1,41 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { IngestionQueueTable, type IngestionRow } from "@/components/admin/IngestionQueueTable";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Ingestion queue" };
 
-import { MOCK_INGESTION_ROWS } from "@/lib/data/mockData";
-
 export default async function IngestionQueuePage() {
-  let rows: IngestionRow[] = MOCK_INGESTION_ROWS;
-  let hasError = false;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("raw_submissions_review")
+    .select(
+      "id, org_id, original_filename, source_type, redaction_status, redaction_report, redacted_text, redaction_error, created_at",
+    )
+    .in("redaction_status", ["needs_manual_review", "processing", "failed"])
+    .order("created_at", { ascending: true });
+  if (error) console.error("IngestionQueuePage:", error);
 
-  if (hasSupabasePublicEnv()) {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("raw_submissions_review")
-        .select(
-          "id, org_id, original_filename, source_type, redaction_status, redaction_report, redacted_text, redaction_error, created_at",
-        )
-        .in("redaction_status", ["needs_manual_review", "processing", "failed"])
-        .order("created_at", { ascending: true });
+  const submissions = data ?? [];
+  const orgIds = Array.from(new Set(submissions.map((row) => row.org_id).filter((id): id is string => Boolean(id))));
+  const { data: orgs, error: orgError } = orgIds.length
+    ? await supabase.from("organizations").select("id, org_name").in("id", orgIds)
+    : { data: [], error: null };
+  if (orgError) console.error("IngestionQueuePage organizations:", orgError);
+  const hasError = Boolean(error || orgError);
 
-      if (!error && data && data.length > 0) {
-        const orgIds = Array.from(new Set(data.map((row) => row.org_id as string)));
-        const { data: orgs } = orgIds.length
-          ? await supabase.from("organizations").select("id, org_name").in("id", orgIds)
-          : { data: [] };
-
-        const orgNames = new Map((orgs ?? []).map((org) => [org.id as string, org.org_name as string]));
-
-        rows = data.map((row) => ({
-          id: row.id as string,
-          organizationName: orgNames.get(row.org_id as string) ?? "Unknown organization",
-          originalFilename: (row.original_filename as string | null) ?? null,
-          sourceType: (row.source_type as string) ?? "other",
-          redactionStatus: row.redaction_status as IngestionRow["redactionStatus"],
-          redactedText: (row.redacted_text as string | null) ?? null,
-          redactionError: (row.redaction_error as string | null) ?? null,
-          createdAt: row.created_at as string,
-          report: (row.redaction_report ?? {}) as IngestionRow["report"],
-        }));
-      }
-    } catch {
-      // Use mock rows
-    }
-  }
+  const orgNames = new Map((orgs ?? []).map((org) => [org.id, org.org_name]));
+  const rows: IngestionRow[] = submissions.map((row) => ({
+    id: row.id as string,
+    organizationName: orgNames.get(row.org_id as string) ?? "Unknown organization",
+    originalFilename: row.original_filename ?? null,
+    sourceType: row.source_type ?? "other",
+    redactionStatus: row.redaction_status as IngestionRow["redactionStatus"],
+    redactedText: row.redacted_text ?? null,
+    redactionError: row.redaction_error ?? null,
+    createdAt: row.created_at as string,
+    report: (row.redaction_report ?? {}) as IngestionRow["report"],
+  }));
 
   return (
     <div className="admin-page">

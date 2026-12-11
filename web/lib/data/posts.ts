@@ -1,5 +1,4 @@
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
-import { StoreAPI } from "@/lib/data/store";
+import { createClient } from "@/lib/supabase/server";
 import type { InsightPost, OrganizationSummary } from "@/types/insight";
 
 type RawOrganization = {
@@ -14,7 +13,7 @@ type RawOrganization = {
 
 type RawPost = {
   id: string;
-  is_anonymous?: boolean;
+  is_anonymous: boolean;
   title: string;
   problem: string;
   context: string;
@@ -28,51 +27,28 @@ type RawPost = {
   would_do_differently: string | null;
   key_takeaway: string;
   tldr: string | null;
-  image_url?: string | null;
+  image_url: string | null;
   tags: string[];
   sector: string[];
   target_group: string[];
   geography: string | null;
   created_at: string;
   organization: RawOrganization | RawOrganization[];
+  comments: Array<{ count: number }>;
 };
 
-const POST_SELECT_LEGACY_BASE = `
-  id, title, problem, context, approach, evidence_outcome,
+// RLS decides which posts (and which comments in the count) the viewer sees.
+const POST_SELECT = `
+  id, is_anonymous, title, problem, context, approach, evidence_outcome,
   what_worked, what_failed, why_worked_or_failed, conditions,
-  cautions, would_do_differently, key_takeaway, tldr, tags,
+  cautions, would_do_differently, key_takeaway, tldr, image_url, tags,
   sector, target_group, geography, created_at,
   organization:organizations (
     id, org_name, description, verified, sectors,
     published_insight_count, useful_percentage
-  )
+  ),
+  comments(count)
 `;
-
-const POST_SELECT_BASE = POST_SELECT_LEGACY_BASE.replace(
-  "id, title,",
-  "id, is_anonymous, title,",
-);
-
-const POST_SELECT_WITH_IMAGE = POST_SELECT_BASE.replace(
-  "key_takeaway, tldr, tags,",
-  "key_takeaway, tldr, image_url, tags,",
-);
-
-const POST_SELECT_LEGACY_WITH_IMAGE = POST_SELECT_LEGACY_BASE.replace(
-  "key_takeaway, tldr, tags,",
-  "key_takeaway, tldr, image_url, tags,",
-);
-
-const SEEDED_CASE_IMAGES: Record<string, string> = {
-  "Cybercrime Awareness Is Missing From Standard PLV Training": "/case-images/cybercrime-training.webp",
-  "Long-Tenured PLVs Want Validation, New PLVs Want Courage": "/case-images/plv-tenure-workshop.webp",
-  "Interactive, Local-Language Training Reduced Fear of Police Non-Response": "/case-images/local-language-training.webp",
-  "A Shared Repository Was the Ecosystem's Own Idea": "/case-images/peer-review-session.webp",
-  "Confusion Regarding Funds: What Districts Don't Track": "/case-images/district-funding-review.webp",
-  "Bridging the Formal and the Informal": "/case-images/formal-informal-bridge.webp",
-  "Deployment Without a System: Why PLV Impact Depends on One Person": "/case-images/plv-field-deployment.webp",
-  "The Identity Crisis of PLVs": "/case-images/plv-identity-workers.webp",
-};
 
 function toOrganization(raw: RawOrganization): OrganizationSummary {
   return {
@@ -87,11 +63,17 @@ function toOrganization(raw: RawOrganization): OrganizationSummary {
   };
 }
 
-function toPost(raw: RawPost): InsightPost {
+type ViewerState = {
+  usefulCounts: Map<string, number>;
+  pinnedIds: Set<string>;
+  usefulIds: Set<string>;
+};
+
+function toPost(raw: RawPost, state: ViewerState): InsightPost {
   const sourceOrganization = Array.isArray(raw.organization)
     ? raw.organization[0]
     : raw.organization;
-  const maskOrganization = Boolean(raw.is_anonymous) && process.env.PORTAL_MODE !== "admin";
+  const maskOrganization = raw.is_anonymous && process.env.PORTAL_MODE !== "admin";
   const organization: OrganizationSummary = maskOrganization
     ? {
         id: "anonymous",
@@ -106,7 +88,7 @@ function toPost(raw: RawPost): InsightPost {
 
   return {
     id: raw.id,
-    isAnonymous: Boolean(raw.is_anonymous),
+    isAnonymous: raw.is_anonymous,
     title: raw.title,
     problem: raw.problem,
     context: raw.context,
@@ -120,117 +102,106 @@ function toPost(raw: RawPost): InsightPost {
     wouldDoDifferently: raw.would_do_differently,
     keyTakeaway: raw.key_takeaway,
     tldr: raw.tldr,
-    imageUrl: raw.image_url ?? SEEDED_CASE_IMAGES[raw.title] ?? null,
+    imageUrl: raw.image_url,
     tags: raw.tags ?? [],
     sectors: raw.sector ?? [],
     targetGroups: raw.target_group ?? [],
     geography: raw.geography,
     createdAt: raw.created_at,
-    usefulCount: StoreAPI.getFeedbackSummary(raw.id).usefulCount,
-    commentCount: StoreAPI.getComments(raw.id).length,
+    usefulCount: state.usefulCounts.get(raw.id) ?? 0,
+    commentCount: raw.comments?.[0]?.count ?? 0,
+    viewerPinned: state.pinnedIds.has(raw.id),
+    viewerMarkedUseful: state.usefulIds.has(raw.id),
     organization,
   };
 }
 
-export async function getFeedPosts(): Promise<InsightPost[]> {
-  const storePosts = StoreAPI.getAllPosts();
-  if (!hasSupabasePublicEnv()) return storePosts;
+/**
+ * Per-post numbers that aren't columns on `posts`: "useful" counts (from the
+ * post_feedback_summary view) and the viewer's own pins and ratings.
+ */
+async function getViewerState(postIds: string[]): Promise<ViewerState> {
+  const state: ViewerState = {
+    usefulCounts: new Map(),
+    pinnedIds: new Set(),
+    usefulIds: new Set(),
+  };
+  if (postIds.length === 0) return state;
 
-  try {
-    const supabase = await createClient();
-    const primary = await supabase
-      .from("posts")
-      .select(POST_SELECT_WITH_IMAGE)
-      .order("created_at", { ascending: false });
-    let data: unknown = primary.data;
-    let error: { message: string } | null = primary.error;
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub ?? null;
 
-    if (error?.message.includes("is_anonymous")) {
-      const fallback = await supabase
-        .from("posts")
-        .select(POST_SELECT_LEGACY_WITH_IMAGE)
-        .order("created_at", { ascending: false });
-      data = fallback.data as unknown;
-      error = fallback.error;
-    }
-    if (error?.message.includes("image_url")) {
-      const fallback = await supabase
-        .from("posts")
-        .select(error.message.includes("is_anonymous") ? POST_SELECT_LEGACY_BASE : POST_SELECT_BASE)
-        .order("created_at", { ascending: false });
-      data = fallback.data as unknown;
-      error = fallback.error;
-    }
-    if (error?.message.includes("is_anonymous")) {
-      const fallback = await supabase
-        .from("posts")
-        .select(POST_SELECT_LEGACY_BASE)
-        .order("created_at", { ascending: false });
-      data = fallback.data as unknown;
-      error = fallback.error;
-    }
+  const [summary, pins, feedback] = await Promise.all([
+    supabase
+      .from("post_feedback_summary")
+      .select("post_id, useful_count")
+      .in("post_id", postIds),
+    userId
+      ? supabase.from("pins").select("post_id").eq("user_id", userId).in("post_id", postIds)
+      : null,
+    userId
+      ? supabase
+          .from("post_feedback")
+          .select("post_id")
+          .eq("user_id", userId)
+          .eq("value", "useful")
+          .in("post_id", postIds)
+      : null,
+  ]);
 
-    if (error || !data || (Array.isArray(data) && data.length === 0)) {
-      return storePosts;
-    }
-
-    const mapped = ((data ?? []) as RawPost[]).map(toPost);
-    return mapped.length > 0 ? mapped : storePosts;
-  } catch (err) {
-    console.error("Unable to load feed posts from Supabase, using standalone dataset:", err);
-    return storePosts;
+  if (summary.error) console.error("getViewerState summary:", summary.error);
+  for (const row of summary.data ?? []) {
+    if (row.post_id) state.usefulCounts.set(row.post_id, Number(row.useful_count ?? 0));
   }
+  if (pins?.error) console.error("getViewerState pins:", pins.error);
+  for (const row of pins?.data ?? []) state.pinnedIds.add(row.post_id);
+  if (feedback?.error) console.error("getViewerState feedback:", feedback.error);
+  for (const row of feedback?.data ?? []) state.usefulIds.add(row.post_id);
+
+  return state;
 }
 
-export async function getPostById(id: string): Promise<InsightPost | null> {
-  const storeMatch = StoreAPI.getPostById(id);
-
-  if (!hasSupabasePublicEnv()) return storeMatch ?? null;
-
-  try {
-    const supabase = await createClient();
-    const primary = await supabase
-      .from("posts")
-      .select(POST_SELECT_WITH_IMAGE)
-      .eq("id", id)
-      .maybeSingle();
-    let data: unknown = primary.data;
-    let error: { message: string } | null = primary.error;
-
-    if (error?.message.includes("is_anonymous")) {
-      const fallback = await supabase
-        .from("posts")
-        .select(POST_SELECT_LEGACY_WITH_IMAGE)
-        .eq("id", id)
-        .maybeSingle();
-      data = fallback.data as unknown;
-      error = fallback.error;
-    }
-    if (error?.message.includes("image_url")) {
-      const fallback = await supabase
-        .from("posts")
-        .select(POST_SELECT_BASE)
-        .eq("id", id)
-        .maybeSingle();
-      data = fallback.data as unknown;
-      error = fallback.error;
-    }
-    if (error?.message.includes("is_anonymous")) {
-      const fallback = await supabase
-        .from("posts")
-        .select(POST_SELECT_LEGACY_BASE)
-        .eq("id", id)
-        .maybeSingle();
-      data = fallback.data as unknown;
-      error = fallback.error;
-    }
-
-    if (error || !data) return storeMatch ?? null;
-
-    return toPost(data as unknown as RawPost);
-  } catch {
-    return storeMatch ?? null;
+/**
+ * Every post the viewer may see, newest first. With `organizationId`, only
+ * that organization's posts that are not published anonymously.
+ * Throws if the query fails.
+ */
+export async function getFeedPosts(organizationId?: string): Promise<InsightPost[]> {
+  const supabase = await createClient();
+  let query = supabase
+    .from("posts")
+    .select(POST_SELECT)
+    .order("created_at", { ascending: false });
+  if (organizationId) {
+    query = query.eq("org_id", organizationId).eq("is_anonymous", false);
   }
+  const { data, error } = await query;
+  if (error) {
+    throw new Error(`Could not load posts: ${error.message}`);
+  }
+
+  const rows = (data ?? []) as unknown as RawPost[];
+  const state = await getViewerState(rows.map((row) => row.id));
+  return rows.map((row) => toPost(row, state));
+}
+
+/** One post, or null if it doesn't exist or the viewer may not see it. */
+export async function getPostById(id: string): Promise<InsightPost | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("posts")
+    .select(POST_SELECT)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    console.error("getPostById:", error);
+    return null;
+  }
+  if (!data) return null;
+
+  const state = await getViewerState([id]);
+  return toPost(data as unknown as RawPost, state);
 }
 
 export function getTrendingTags(posts: InsightPost[]) {

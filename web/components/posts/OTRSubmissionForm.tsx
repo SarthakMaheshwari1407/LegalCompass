@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, FileUp, ImagePlus, Sparkles, UploadCloud } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileUp, ImagePlus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useMemo, useRef, useState } from "react";
@@ -336,10 +336,11 @@ export function OTRSubmissionForm({
                 {assistMode === "upload" ? (
                   <div className="ai-upload-box" style={{ border: "1px dashed var(--brand)", padding: "16px", borderRadius: "10px", background: "var(--canvas)", marginBottom: "12px" }}>
                     <label style={{ display: "flex", flexDirection: "column", gap: "6px", cursor: "pointer" }}>
-                      <span style={{ fontWeight: 700 }}>Choose a PDF, DOCX, or text file:</span>
+                      <span style={{ fontWeight: 700 }}>Choose a text file (.txt, .md, .csv, .vtt, .srt):</span>
+                      <small>PDF or Word documents? Use <Link href="/submissions/new">Raw uploads</Link> — it extracts the text and removes personal data first.</small>
                       <input
                         type="file"
-                        accept=".pdf,.docx,.txt,.md,.csv,.vtt,.srt"
+                        accept=".txt,.md,.csv,.vtt,.srt"
                         onChange={(e) => {
                           const f = e.target.files?.[0];
                           if (f) {

@@ -6,8 +6,8 @@ import {
   AgentUnavailableError,
   callAgent,
 } from "@/lib/agent/agentClient";
-import { forbidden, getViewer, notConfigured, unauthorized } from "@/lib/auth/session";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { forbidden, getViewer, unauthorized } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({
   storage_path: z.string().trim().min(3).max(1024),
@@ -28,19 +28,6 @@ const ACCEPTED_EXTENSIONS = new Set([
 ]);
 
 export async function POST(request: Request) {
-  if (!hasSupabasePublicEnv()) {
-    return NextResponse.json({
-      submission_id: "demo-sub-" + Date.now(),
-      status: "completed",
-      redacted_text: "Redacted preview: All PII (names, Aadhaar numbers, and addresses) successfully scrubbed.",
-      redaction_summary: {
-        pii_count: 8,
-        risk_level: "low",
-        entities_scrubbed: ["PERSON", "AADHAAR", "PHONE"],
-      },
-    });
-  }
-
   const viewer = await getViewer();
   if (!viewer) return unauthorized();
 

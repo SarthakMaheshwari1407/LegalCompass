@@ -29,14 +29,7 @@ export function VerificationQueue({ initialRows }: { initialRows: VerificationRe
       const response = await fetch("/api/admin/verifications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: row.id,
-          approve,
-          profileId: row.profileId,
-          requestType: row.requestType,
-          orgName: (row.payload.org_name as string) || row.displayName,
-          description: row.payload.description as string,
-        }),
+        body: JSON.stringify({ id: row.id, approve }),
       });
 
       const payload = (await response.json()) as { ok?: boolean; error?: string };

@@ -1,90 +1,58 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getViewer } from "@/lib/auth/session";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
-import { StoreAPI } from "@/lib/data/store";
 
-const schema = z.object({
-  post_id: z.string().min(1).optional(),
-  postId: z.string().min(1).optional(),
+import { parseJson } from "@/lib/api/parse";
+import { databaseError, getViewer, unauthorized } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+
+const pinSchema = z.object({
+  post_id: z.string().uuid("post_id must be a valid id."),
+  pinned: z.boolean(),
 });
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const postId = searchParams.get("post_id") || searchParams.get("postId");
+/** The caller's pinned post ids. */
+export async function GET() {
   const viewer = await getViewer();
-  const userId = viewer?.userId ?? "demo-user";
+  if (!viewer) return unauthorized();
 
-  if (postId) {
-    const isPinned = StoreAPI.isPinned(postId, userId);
-    return NextResponse.json({ ok: true, post_id: postId, postId, is_pinned: isPinned, pinned: isPinned });
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("pins")
+    .select("post_id")
+    .eq("user_id", viewer.userId);
+  if (error) return databaseError("pins GET", error);
 
-  const pinnedIds = StoreAPI.getPinnedPostIds(userId);
-  return NextResponse.json(pinnedIds);
+  return NextResponse.json({ pinned_post_ids: (data ?? []).map((row) => row.post_id) });
 }
 
+/**
+ * Pin or unpin a post: `{ post_id, pinned: true | false }`.
+ * Setting an explicit state (instead of toggling) makes a double-click or a
+ * retried request harmless. RLS limits pins to the org and reviewer roles.
+ */
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "post_id is required." }, { status: 422 });
-  }
-
-  const postId = parsed.data.post_id || parsed.data.postId;
-  if (!postId) {
-    return NextResponse.json({ error: "postId or post_id is required." }, { status: 422 });
-  }
-
   const viewer = await getViewer();
-  const userId = viewer?.userId ?? "demo-user";
+  if (!viewer) return unauthorized();
 
-  const isPinned = StoreAPI.togglePin(postId, userId);
+  const parsed = await parseJson(request, pinSchema);
+  if (!parsed.ok) return parsed.response;
+  const { post_id, pinned } = parsed.data;
 
-  if (hasSupabasePublicEnv() && viewer?.userId) {
-    try {
-      const supabase = await createClient();
-      if (isPinned) {
-        await supabase.from("pins").upsert({ post_id: postId, user_id: viewer.userId }, { onConflict: "post_id,user_id" });
-      } else {
-        await supabase.from("pins").delete().eq("post_id", postId).eq("user_id", viewer.userId);
-      }
-    } catch (err) {
-      console.error("Supabase pin update fallback:", err);
+  const supabase = await createClient();
+  const { error } = pinned
+    ? await supabase
+        .from("pins")
+        .upsert({ user_id: viewer.userId, post_id }, { onConflict: "user_id,post_id" })
+    : await supabase.from("pins").delete().eq("user_id", viewer.userId).eq("post_id", post_id);
+
+  if (error) {
+    if (error.code === "42501") {
+      return NextResponse.json(
+        { error: "Only verified organizations and reviewers can pin posts." },
+        { status: 403 },
+      );
     }
+    return databaseError("pins POST", error);
   }
-
-  return NextResponse.json({ ok: true, post_id: postId, postId, is_pinned: isPinned, pinned: isPinned });
-}
-
-export async function DELETE(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const postId = searchParams.get("post_id");
-  if (!postId) {
-    return NextResponse.json({ error: "post_id is required." }, { status: 422 });
-  }
-
-  const viewer = await getViewer();
-  const userId = viewer?.userId ?? "demo-user";
-
-  if (StoreAPI.isPinned(postId, userId)) {
-    StoreAPI.togglePin(postId, userId);
-  }
-
-  if (hasSupabasePublicEnv() && viewer?.userId) {
-    try {
-      const supabase = await createClient();
-      await supabase.from("pins").delete().eq("post_id", postId).eq("user_id", viewer.userId);
-    } catch (err) {
-      console.error("Supabase pin delete fallback:", err);
-    }
-  }
-
-  return NextResponse.json({ ok: true, post_id: postId, is_pinned: false });
+  return NextResponse.json({ is_pinned: pinned });
 }

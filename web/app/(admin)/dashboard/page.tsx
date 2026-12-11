@@ -1,58 +1,31 @@
 import { BadgeCheck, FileCheck2, Flag, Layers, ShieldAlert, Users } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { AdminStatCard } from "@/components/admin/AdminStatCard";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Admin dashboard" };
 
-import {
-  MOCK_POSTS,
-  MOCK_PENDING_MODERATION,
-  MOCK_VERIFICATION_REQUESTS,
-  MOCK_INGESTION_ROWS,
-  MOCK_REPORTS,
-  MOCK_ORGANIZATIONS,
-} from "@/lib/data/mockData";
-
 export default async function AdminDashboardPage() {
-  let pendingPosts = MOCK_PENDING_MODERATION.length;
-  let approvedPosts = MOCK_POSTS.length;
-  let pendingVerifications = MOCK_VERIFICATION_REQUESTS.length;
-  let ingestionFlags = MOCK_INGESTION_ROWS.length;
-  let openReports = MOCK_REPORTS.length;
-  let orgs = Object.values(MOCK_ORGANIZATIONS).filter((o) => o.verified).length;
+  const supabase = await createClient();
+  const exact = { count: "exact" as const, head: true };
 
-  if (hasSupabasePublicEnv()) {
-    try {
-      const supabase = await createClient();
-      const exact = { count: "exact" as const, head: true };
-
-      const [pPosts, aPosts, pVerifs, iFlags, oReps, vOrgs] = await Promise.all([
-        supabase.from("posts").select("*", exact).in("status", ["pending", "changes_requested"]),
-        supabase.from("posts").select("*", exact).eq("status", "approved"),
-        supabase.from("verification_requests").select("*", exact).eq("status", "pending"),
-        supabase
-          .from("raw_submissions")
-          .select("*", exact)
-          .in("redaction_status", ["needs_manual_review", "failed"]),
-        supabase.from("reports").select("*", exact).eq("status", "open"),
-        supabase.from("organizations").select("*", exact).eq("verified", true),
-      ]).then((results) => results.map((result) => result.count ?? 0));
-
-      if (aPosts > 0 || pPosts > 0) {
-        pendingPosts = pPosts;
-        approvedPosts = aPosts;
-        pendingVerifications = pVerifs;
-        ingestionFlags = iFlags;
-        openReports = oReps;
-        orgs = vOrgs;
-      }
-    } catch {
-      // Fallback to mock counts
-    }
+  const results = await Promise.all([
+    supabase.from("posts").select("*", exact).in("status", ["pending", "changes_requested"]),
+    supabase.from("posts").select("*", exact).eq("status", "approved"),
+    supabase.from("verification_requests").select("*", exact).eq("status", "pending"),
+    supabase
+      .from("raw_submissions")
+      .select("*", exact)
+      .in("redaction_status", ["needs_manual_review", "failed"]),
+    supabase.from("reports").select("*", exact).eq("status", "open"),
+    supabase.from("organizations").select("*", exact).eq("verified", true),
+  ]);
+  for (const result of results) {
+    if (result.error) console.error("AdminDashboardPage count:", result.error);
   }
+  const [pendingPosts, approvedPosts, pendingVerifications, ingestionFlags, openReports, orgs] =
+    results.map((result) => result.count ?? 0);
 
   return (
     <div className="admin-page">

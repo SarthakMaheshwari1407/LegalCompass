@@ -1,5 +1,7 @@
 import "server-only";
 
+import { NextResponse } from "next/server";
+
 type AgentRequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
 };
@@ -41,13 +43,29 @@ function agentConfig() {
   return { baseUrl, internalKey };
 }
 
-export function isAgentConfigured() {
-  try {
-    agentConfig();
-    return true;
-  } catch {
-    return false;
+/**
+ * Turn a failed agent call into an honest error response. The routes never
+ * substitute canned or made-up answers: the user sees that the AI feature is
+ * unavailable, and the cause is logged on the server.
+ */
+export function agentErrorResponse(context: string, error: unknown) {
+  console.error(`${context}:`, error);
+
+  if (error instanceof AgentUnavailableError) {
+    return NextResponse.json(
+      { error: "The AI service is not available right now. Please try again later." },
+      { status: 503 },
+    );
   }
+  if (error instanceof AgentRequestError && error.status < 500) {
+    // 4xx from the agent (e.g. 404 hidden post, 422 bad input) is meaningful
+    // to the caller, so pass it through.
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+  return NextResponse.json(
+    { error: "The AI service could not complete this request." },
+    { status: 502 },
+  );
 }
 
 async function agentFetch(path: string, options: AgentRequestOptions) {

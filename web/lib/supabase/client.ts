@@ -2,25 +2,16 @@ import { createBrowserClient } from "@supabase/ssr";
 
 import type { Database } from "@/types/database.types";
 
-export function hasSupabasePublicEnv() {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-  );
-}
-
-function browserCredentials() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-anon.supabase.co";
+export function createClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy_anon_key";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  return { url, key };
-}
-
-export function createClient() {
-  const { url, key } = browserCredentials();
+  if (!url || !key) {
+    throw new Error(
+      "Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.",
+    );
+  }
   return createBrowserClient<Database>(url, key);
 }

@@ -1,41 +1,30 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Knowledge gaps" };
 
-import { MOCK_KNOWLEDGE_GAPS, MOCK_SEARCH_LOGS } from "@/lib/data/mockData";
-
 export default async function KnowledgeGapsPage() {
-  let rows: Array<{ sector: string; insight_count: number }> = MOCK_KNOWLEDGE_GAPS;
-  let searches: Array<{ query: string; created_at: string }> = MOCK_SEARCH_LOGS;
+  const supabase = await createClient();
+  const [coverage, searchLog] = await Promise.all([
+    supabase
+      .from("knowledge_gap_summary")
+      .select("sector, insight_count")
+      .order("insight_count", { ascending: true }),
+    supabase
+      .from("search_logs")
+      .select("query, created_at")
+      .order("created_at", { ascending: false })
+      .limit(40),
+  ]);
+  if (coverage.error) console.error("KnowledgeGapsPage coverage:", coverage.error);
+  if (searchLog.error) console.error("KnowledgeGapsPage searches:", searchLog.error);
 
-  if (hasSupabasePublicEnv()) {
-    try {
-      const supabase = await createClient();
-      const [{ data: coverage }, { data: searchData }] = await Promise.all([
-        supabase
-          .from("knowledge_gap_summary")
-          .select("sector, insight_count")
-          .order("insight_count", { ascending: true }),
-        supabase
-          .from("search_logs")
-          .select("query, created_at")
-          .order("created_at", { ascending: false })
-          .limit(40),
-      ]);
-
-      if (coverage && coverage.length > 0) {
-        rows = coverage as unknown as typeof rows;
-      }
-      if (searchData && searchData.length > 0) {
-        searches = searchData as unknown as typeof searches;
-      }
-    } catch {
-      // Use mock data
-    }
-  }
+  const rows = (coverage.data ?? []).map((row) => ({
+    sector: row.sector ?? "Unspecified",
+    insight_count: Number(row.insight_count ?? 0),
+  }));
+  const searches = searchLog.data ?? [];
   const maxCount = Math.max(1, ...rows.map((row) => Number(row.insight_count)));
 
   return (

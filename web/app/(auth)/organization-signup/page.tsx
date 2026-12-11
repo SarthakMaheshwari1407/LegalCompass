@@ -2,7 +2,6 @@
 
 import { ArrowRight, Building2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -10,7 +9,6 @@ import { Input } from "@/components/ui/Input";
 import { LegalCompassBrand } from "@/components/layout/BrandLogo";
 
 export default function OrganizationSignupPage() {
-  const router = useRouter();
   const [contactName, setContactName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

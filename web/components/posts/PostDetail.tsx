@@ -56,6 +56,8 @@ export function PostDetail({
         postId={post.id}
         usefulCount={feedbackSummary.usefulCount}
         commentCount={comments.length}
+        initialSaved={pinned}
+        initialUseful={viewerFeedback === "useful"}
       />
 
       <div className="insight-body">

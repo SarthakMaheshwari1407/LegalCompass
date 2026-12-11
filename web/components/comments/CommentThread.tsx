@@ -15,9 +15,8 @@ export type FlatComment = {
   authorRole: string | null;
   isAnonymous: boolean;
   isDeleted: boolean;
-  upvotes?: number;
-  downvotes?: number;
-  score?: number;
+  score: number;
+  viewerVote: -1 | 0 | 1;
 };
 
 /** Rebuild the reply tree from the flat rows the server returned. */
@@ -89,9 +88,8 @@ export function CommentThread({
           authorRole: null,
           isAnonymous,
           isDeleted: false,
-          upvotes: 0,
-          downvotes: 0,
           score: 0,
+          viewerVote: 0,
         },
       ]);
       router.refresh();

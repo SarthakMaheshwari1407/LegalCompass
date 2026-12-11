@@ -10,7 +10,8 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 type KannadaTranslation = {
   title: string;
@@ -29,9 +30,14 @@ type KannadaTranslation = {
 };
 
 type TranslationResponse = {
-  cached: boolean;
-  translation: KannadaTranslation;
+  cached?: boolean;
+  translation?: KannadaTranslation;
   error?: string;
+};
+
+type FeedbackResponse = {
+  error?: string;
+  summary?: { useful_count: number } | null;
 };
 
 const FULL_FIELDS: Array<[keyof KannadaTranslation, string]> = [
@@ -50,110 +56,84 @@ export function PostActionBar({
   postId,
   usefulCount,
   commentCount,
+  initialSaved,
+  initialUseful,
   compact = false,
 }: {
   postId: string;
   usefulCount: number;
   commentCount: number;
+  initialSaved: boolean;
+  initialUseful: boolean;
   compact?: boolean;
 }) {
-  const subscribeToLocal = useCallback((onChange: () => void) => {
-    window.addEventListener("storage", onChange);
-    window.addEventListener("otr-saved-change", onChange);
-    window.addEventListener("otr-useful-change", onChange);
-    window.addEventListener("otr:local-state", onChange);
-    return () => {
-      window.removeEventListener("storage", onChange);
-      window.removeEventListener("otr-saved-change", onChange);
-      window.removeEventListener("otr-useful-change", onChange);
-      window.removeEventListener("otr:local-state", onChange);
-    };
-  }, []);
-
-  const getSavedSnapshot = useCallback(() => {
-    try {
-      const isSaved = localStorage.getItem(`otr-saved:${postId}`) === "true";
-      if (isSaved) return true;
-      const pinnedList = JSON.parse(localStorage.getItem("otr:pinned-posts") ?? "[]") as string[];
-      return pinnedList.includes(postId);
-    } catch {
-      return false;
-    }
-  }, [postId]);
-
-  const getUsefulSnapshot = useCallback(() => {
-    try {
-      return localStorage.getItem(`otr-useful:${postId}`) === "true";
-    } catch {
-      return false;
-    }
-  }, [postId]);
-
-  const saved = useSyncExternalStore(subscribeToLocal, getSavedSnapshot, () => false);
-  const isUseful = useSyncExternalStore(subscribeToLocal, getUsefulSnapshot, () => false);
-
+  const router = useRouter();
+  const [saved, setSaved] = useState(initialSaved);
+  const [isUseful, setIsUseful] = useState(initialUseful);
   const [localUsefulCount, setLocalUsefulCount] = useState<number>(usefulCount);
+  const [busy, setBusy] = useState(false);
   const [translation, setTranslation] = useState<KannadaTranslation | null>(null);
   const [translationOpen, setTranslationOpen] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Sync usefulCount if prop changes
-  const [prevUsefulProp, setPrevUsefulProp] = useState(usefulCount);
-  if (usefulCount !== prevUsefulProp) {
-    setPrevUsefulProp(usefulCount);
+  // Re-sync when the server sends new values (e.g. after router.refresh()).
+  const [prevProps, setPrevProps] = useState({ usefulCount, initialSaved, initialUseful });
+  if (
+    usefulCount !== prevProps.usefulCount ||
+    initialSaved !== prevProps.initialSaved ||
+    initialUseful !== prevProps.initialUseful
+  ) {
+    setPrevProps({ usefulCount, initialSaved, initialUseful });
     setLocalUsefulCount(usefulCount);
+    setSaved(initialSaved);
+    setIsUseful(initialUseful);
   }
 
   async function toggleUseful() {
+    if (busy) return;
     const next = !isUseful;
-    setLocalUsefulCount((c) => Math.max(0, c + (next ? 1 : -1)));
+    setBusy(true);
     try {
-      localStorage.setItem(`otr-useful:${postId}`, String(next));
-    } catch {
-      // Ignore
-    }
-
-    window.dispatchEvent(new CustomEvent("otr-useful-change", { detail: { postId, useful: next } }));
-    window.dispatchEvent(new Event("otr:local-state"));
-    setNotice(next ? "Marked as useful." : "Removed useful feedback.");
-
-    try {
-      await fetch(`/api/posts/${postId}/feedback`, {
+      const response = await fetch(`/api/posts/${postId}/feedback`, {
         method: next ? "POST" : "DELETE",
         headers: { "Content-Type": "application/json" },
         body: next ? JSON.stringify({ value: "useful" }) : undefined,
       });
-    } catch {
-      // Offline fallback
+      const payload = (await response.json()) as FeedbackResponse;
+      if (!response.ok) throw new Error(payload.error ?? "Your feedback could not be saved.");
+
+      setIsUseful(next);
+      setLocalUsefulCount(Number(payload.summary?.useful_count ?? 0));
+      setNotice(next ? "Marked as useful." : "Removed useful feedback.");
+      router.refresh();
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Your feedback could not be saved.");
+    } finally {
+      setBusy(false);
     }
   }
 
   async function toggleSave() {
+    if (busy) return;
     const next = !saved;
-    localStorage.setItem(`otr-saved:${postId}`, String(next));
+    setBusy(true);
     try {
-      const storedList = JSON.parse(localStorage.getItem("otr:pinned-posts") ?? "[]") as string[];
-      const nextList = next
-        ? Array.from(new Set([...storedList, postId]))
-        : storedList.filter((id) => id !== postId);
-      localStorage.setItem("otr:pinned-posts", JSON.stringify(nextList));
-    } catch {
-      // Ignore
-    }
-
-    window.dispatchEvent(new Event("otr-saved-change"));
-    window.dispatchEvent(new Event("otr:local-state"));
-    setNotice(next ? "Saved to your library." : "Removed from saved posts.");
-
-    try {
-      await fetch("/api/pins", {
+      const response = await fetch("/api/pins", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ post_id: postId }),
+        body: JSON.stringify({ post_id: postId, pinned: next }),
       });
-    } catch {
-      // Offline fallback already handled
+      const payload = (await response.json()) as { is_pinned?: boolean; error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "The post could not be saved.");
+
+      setSaved(Boolean(payload.is_pinned));
+      setNotice(payload.is_pinned ? "Saved to your library." : "Removed from saved posts.");
+      router.refresh();
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "The post could not be saved.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -181,34 +161,12 @@ export function PostActionBar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ post_id: postId }),
       });
-      const payload = (await response.json()) as (TranslationResponse & Partial<KannadaTranslation>);
-      if (!response.ok) throw new Error(payload.error ?? "Translation failed.");
-      
-      const resolvedTranslation = payload.translation ?? (
-        payload.title && payload.problem
-          ? {
-              title: payload.title,
-              problem: payload.problem,
-              context: payload.context ?? "",
-              approach: payload.approach ?? "",
-              evidence_outcome: payload.evidence_outcome ?? "",
-              key_takeaway: payload.key_takeaway ?? "",
-              what_worked: payload.what_worked ?? null,
-              what_failed: payload.what_failed ?? null,
-              why_worked_or_failed: payload.why_worked_or_failed ?? null,
-              conditions: payload.conditions ?? null,
-              cautions: payload.cautions ?? null,
-              would_do_differently: payload.would_do_differently ?? null,
-              tldr: payload.tldr ?? null,
-            }
-          : null
-      );
-
-      if (!resolvedTranslation) {
-        throw new Error("Kannada translation could not be retrieved.");
+      const payload = (await response.json()) as TranslationResponse;
+      if (!response.ok || !payload.translation) {
+        throw new Error(payload.error ?? "Kannada translation could not be retrieved.");
       }
 
-      setTranslation(resolvedTranslation);
+      setTranslation(payload.translation);
       setTranslationOpen(true);
       setNotice(payload.cached ? "Loaded saved Kannada translation." : "Kannada translation created and saved.");
     } catch (caught) {
@@ -224,6 +182,7 @@ export function PostActionBar({
         <button
           type="button"
           onClick={() => void toggleUseful()}
+          disabled={busy}
           className={`post-action-useful ${isUseful ? "action-active useful-active" : ""}`}
           aria-pressed={isUseful}
           title={isUseful ? "Useful (click to undo)" : "Mark this insight as useful"}
@@ -233,7 +192,7 @@ export function PostActionBar({
         </button>
         <Link href={`/posts/${postId}#discussion`}><MessageSquare size={15} /> {commentCount} Discussion</Link>
         <Link href={`/compare?post=${postId}`}><Columns3 size={15} /> Compare</Link>
-        <button type="button" onClick={() => void toggleSave()} className={saved ? "action-active" : undefined}>
+        <button type="button" onClick={() => void toggleSave()} disabled={busy} className={saved ? "action-active" : undefined}>
           {saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />} {saved ? "Saved" : "Save"}
         </button>
         <button type="button" onClick={() => void share()}><Link2 size={15} /> Share</button>

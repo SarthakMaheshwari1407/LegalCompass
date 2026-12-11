@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Eye, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowRight, Eye, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 

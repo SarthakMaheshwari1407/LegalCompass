@@ -3,7 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 
 import type { UserRole } from "@/lib/auth/roles";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 
 export type Viewer = {
   userId: string;
@@ -12,51 +12,32 @@ export type Viewer = {
 };
 
 /**
- * Resolve the caller of an API route.
+ * Resolve the caller of an API route from their Supabase session.
  *
- * Returns null when nobody is signed in. Route handlers use this before
- * forwarding anything to the agent service — that service holds an
- * RLS-bypassing key, so an unauthenticated request must never reach it.
+ * Returns null when nobody is signed in. The identity always comes from the
+ * session cookie that Supabase signs — never from a cookie or body field the
+ * browser could write itself.
  */
-import { cookies } from "next/headers";
-import { MOCK_POSTS } from "@/lib/data/mockData";
-
 export async function getViewer(): Promise<Viewer | null> {
   try {
-    const cookieStore = await cookies();
-    const demoCookie = cookieStore.get("otr_session")?.value;
-    if (demoCookie) {
-      try {
-        const parsed = JSON.parse(demoCookie);
-        if (parsed?.id) {
-          const role = (parsed.role as UserRole) ?? "individual";
-          return {
-            userId: parsed.id,
-            role,
-            isAdmin: role === "admin",
-          };
-        }
-      } catch {
-        // Ignore JSON error
-      }
-    }
-
-    if (!hasSupabasePublicEnv()) return null;
-
     const supabase = await createClient();
     const { data: claimsData } = await supabase.auth.getClaims();
     const userId = claimsData?.claims?.sub;
     if (!userId) return null;
 
-    const { data: profile } = await supabase
+    const { data: profile, error } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", userId)
       .maybeSingle();
+    if (error) {
+      console.error("getViewer: could not load profile", error);
+    }
 
     const role = (profile?.role as UserRole | undefined) ?? null;
     return { userId, role, isAdmin: role === "admin" };
-  } catch {
+  } catch (err) {
+    console.error("getViewer: could not read the session", err);
     return null;
   }
 }
@@ -69,27 +50,39 @@ export function forbidden(message = "You do not have access to this action.") {
   return NextResponse.json({ error: message }, { status: 403 });
 }
 
-export function notConfigured() {
+/**
+ * Log a failed Supabase call and return a generic 500.
+ * supabase-js does not throw on RLS or SQL errors — it returns `{ error }` —
+ * so every write must check that value and call this instead of reporting
+ * success.
+ */
+export function databaseError(context: string, error: unknown) {
+  console.error(`${context}:`, error);
   return NextResponse.json(
-    { error: "Supabase is not configured for the web app." },
-    { status: 503 },
+    { error: "The database rejected this request." },
+    { status: 500 },
   );
 }
 
 /**
- * Confirm the caller can actually see this post, using their OWN session.
+ * Confirm the caller can see this post, using their OWN session so that the
+ * posts RLS policies decide.
  */
 export async function canViewPost(postId: string): Promise<boolean> {
-  const isMock = MOCK_POSTS.some((p) => p.id === postId);
-  if (isMock) return true;
-
-  if (!hasSupabasePublicEnv()) return false;
-
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("posts").select("id").eq("id", postId).maybeSingle();
+    const { data, error } = await supabase
+      .from("posts")
+      .select("id")
+      .eq("id", postId)
+      .maybeSingle();
+    if (error) {
+      console.error("canViewPost:", error);
+      return false;
+    }
     return Boolean(data);
-  } catch {
-    return isMock;
+  } catch (err) {
+    console.error("canViewPost:", err);
+    return false;
   }
 }

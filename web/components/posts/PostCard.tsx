@@ -36,6 +36,8 @@ export function PostCard({ post }: { post: InsightPost }) {
         postId={post.id}
         usefulCount={post.usefulCount}
         commentCount={post.commentCount}
+        initialSaved={post.viewerPinned}
+        initialUseful={post.viewerMarkedUseful}
         compact
       />
     </article>

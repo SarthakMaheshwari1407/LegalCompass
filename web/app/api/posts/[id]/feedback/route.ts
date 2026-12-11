@@ -1,102 +1,74 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { getViewer } from "@/lib/auth/session";
-import { createClient, hasSupabasePublicEnv } from "@/lib/supabase/server";
-import { StoreAPI } from "@/lib/data/store";
+import { parseJson } from "@/lib/api/parse";
+import { databaseError, getViewer, unauthorized } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
 const schema = z.object({
-  value: z.enum(["useful", "somewhat_useful", "not_useful"]).optional(),
-  rating: z.enum(["worked", "failed", "caution", "useful", "not_useful"]).optional(),
-  isUseful: z.boolean().optional(),
+  value: z.enum(["useful", "somewhat_useful", "not_useful"], {
+    message: "Choose a feedback value.",
+  }),
 });
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function POST(request: Request, { params }: RouteContext) {
-  const { id } = await params;
-
-  let payload: unknown;
-  try {
-    payload = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
-  }
-
-  const parsed = schema.safeParse(payload);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Choose a feedback value." }, { status: 422 });
-  }
-
-  let finalValue: "useful" | "somewhat_useful" | "not_useful" = "useful";
-  if (parsed.data.value) {
-    finalValue = parsed.data.value;
-  } else if (parsed.data.rating) {
-    if (parsed.data.rating === "worked" || parsed.data.rating === "useful") finalValue = "useful";
-    else if (parsed.data.rating === "failed" || parsed.data.rating === "not_useful") finalValue = "not_useful";
-    else finalValue = "somewhat_useful";
-  } else if (parsed.data.isUseful !== undefined) {
-    finalValue = parsed.data.isUseful ? "useful" : "not_useful";
-  }
-
-  const viewer = await getViewer();
-  const userId = viewer?.userId ?? "demo-user";
-
-  const summary = StoreAPI.setUserFeedback(id, userId, finalValue);
-
-  if (hasSupabasePublicEnv() && viewer?.userId) {
-    try {
-      const supabase = await createClient();
-      await supabase
-        .from("post_feedback")
-        .upsert(
-          { post_id: id, user_id: viewer.userId, value: finalValue },
-          { onConflict: "post_id,user_id" },
-        );
-    } catch (err) {
-      console.error("Supabase feedback upsert fallback:", err);
-    }
-  }
-
-  return NextResponse.json({
-    ok: true,
-    value: finalValue,
-    summary: {
-      useful_count: summary.usefulCount,
-      somewhat_useful_count: summary.somewhatUsefulCount,
-      not_useful_count: summary.notUsefulCount,
-      total_count: summary.totalCount,
-    },
-  });
+/** The post's feedback counts after a change, from post_feedback_summary. */
+async function summaryResponse(postId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("post_feedback_summary")
+    .select("useful_count, somewhat_useful_count, not_useful_count, total_count")
+    .eq("post_id", postId)
+    .maybeSingle();
+  if (error) return databaseError("feedback summary", error);
+  return NextResponse.json({ summary: data });
 }
 
+function refused(error: { code?: string }) {
+  if (error.code === "42501") {
+    return NextResponse.json(
+      { error: "Only verified organizations and reviewers can rate posts." },
+      { status: 403 },
+    );
+  }
+  return null;
+}
+
+/** Rate a post. One rating per (post, user); rating again replaces it. */
+export async function POST(request: Request, { params }: RouteContext) {
+  const { id } = await params;
+  const viewer = await getViewer();
+  if (!viewer) return unauthorized();
+
+  const parsed = await parseJson(request, schema);
+  if (!parsed.ok) return parsed.response;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("post_feedback")
+    .upsert(
+      { post_id: id, user_id: viewer.userId, value: parsed.data.value },
+      { onConflict: "post_id,user_id" },
+    );
+  if (error) return refused(error) ?? databaseError("feedback POST", error);
+
+  return summaryResponse(id);
+}
+
+/** Remove the caller's rating. */
 export async function DELETE(_request: Request, { params }: RouteContext) {
   const { id } = await params;
   const viewer = await getViewer();
-  const userId = viewer?.userId ?? "demo-user";
+  if (!viewer) return unauthorized();
 
-  const summary = StoreAPI.setUserFeedback(id, userId, null);
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("post_feedback")
+    .delete()
+    .eq("post_id", id)
+    .eq("user_id", viewer.userId);
+  if (error) return refused(error) ?? databaseError("feedback DELETE", error);
 
-  if (hasSupabasePublicEnv() && viewer?.userId) {
-    try {
-      const supabase = await createClient();
-      await supabase
-        .from("post_feedback")
-        .delete()
-        .eq("post_id", id)
-        .eq("user_id", viewer.userId);
-    } catch (err) {
-      console.error("Supabase feedback delete fallback:", err);
-    }
-  }
-
-  return NextResponse.json({
-    ok: true,
-    summary: {
-      useful_count: summary.usefulCount,
-      somewhat_useful_count: summary.somewhatUsefulCount,
-      not_useful_count: summary.notUsefulCount,
-      total_count: summary.totalCount,
-    },
-  });
+  return summaryResponse(id);
 }

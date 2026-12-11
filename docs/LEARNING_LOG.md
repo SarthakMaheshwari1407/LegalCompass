@@ -78,3 +78,51 @@ Postgres container (would lose Supabase Auth, Storage and the
    Both share a random `INTERNAL_API_KEY`; agent-service compares the
    `X-Internal-Key` header with `secrets.compare_digest` (constant-time, so
    the comparison time doesn't leak how many characters matched).
+
+## 2026-12-11 — Step 3: Remove the mock data store
+
+**What changed:** Deleted `web/lib/data/store.ts` (an in-memory
+`globalThis` object), `mockData.ts` and `discussionSeeds.ts`. Every API route
+and page now reads and writes Supabase with the user's own session, so RLS
+decides what each person may see and do. Comments, comment votes, pins and
+ratings are stored in their tables (votes were only in browser
+`localStorage` before). Routes check the `{ error }` that supabase-js
+returns instead of reporting success after a rejected write. AI routes return
+a clear 503/502 instead of canned "AI" answers, and the fake global AI chat
+was removed. The `otr_session` demo cookie is gone — identity comes only from
+the Supabase session. Demo discussions and peer reviews moved into
+`supabase/seed.py`, posted by the seeded organizations instead of invented
+people.
+
+**Concepts used:** single source of truth, Row Level Security as the
+authorization layer, optimistic UI with rollback, idempotent writes
+(`upsert` on a primary key; explicit `pinned: true/false` instead of
+"toggle"), PostgREST resource embedding and FK disambiguation.
+
+**Why this design:** In-memory state is lost on restart, differs between
+server instances, is shared by all users, and bypasses RLS. The fallbacks
+also *hid real bugs*: two PostgREST queries (`comments → profiles`,
+`verification_requests → profiles`) had always failed with `PGRST201`
+("more than one relationship found") because each table links to `profiles`
+twice — the UI silently showed mock rows instead. Removing the fallbacks
+made the errors visible in the logs, and naming the foreign key
+(`profiles!comments_author_id_fkey`) fixed them.
+
+**Alternatives considered:** Keeping a "demo mode" without Supabase (it is
+what made the forgeable admin cookie possible, and the local Supabase stack
+from Step 2 makes it unnecessary); keeping AI fallbacks (they presented
+templated text as AI output — misleading in a legal-aid product).
+
+**Likely interview questions:**
+1. *Why is "it returned 200" not enough after a Supabase write?*
+   supabase-js doesn't throw on database errors; it returns `{ data, error }`.
+   An RLS refusal on insert comes back as `error.code = "42501"`, and an
+   UPDATE that RLS filters out simply affects 0 rows. So every write checks
+   `error` and, for updates, that a row actually came back.
+2. *Why set the pin state explicitly instead of toggling it?*
+   A toggle isn't idempotent: a double-click or a retried request flips it
+   back. `{ pinned: true }` sent twice has the same effect as once.
+3. *What is optimistic UI and what must you do when it fails?*
+   You update the screen before the server confirms, so it feels instant;
+   if the request fails you roll back to the previous value and show an
+   error, otherwise the screen lies about what was saved.
