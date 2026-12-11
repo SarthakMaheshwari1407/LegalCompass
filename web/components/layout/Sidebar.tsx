@@ -5,6 +5,7 @@ import {
   CircleUserRound,
   Columns3,
   Home,
+  MessageSquareQuote,
   PlusSquare,
   Search,
   ShieldAlert,
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 const readerLinks = [
   { href: "/feed", label: "Feed", icon: Home },
   { href: "/search", label: "Search", icon: Search },
+  { href: "/ask", label: "Ask the library", icon: MessageSquareQuote },
   { href: "/compare", label: "Compare", icon: Columns3 },
   { href: "/pinned", label: "Pinned", icon: Bookmark },
   { href: "/profile", label: "Profile", icon: CircleUserRound },
@@ -28,6 +30,7 @@ const readerLinks = [
 const organizationLinks = [
   { href: "/feed", label: "Feed", icon: Home },
   { href: "/search", label: "Search", icon: Search },
+  { href: "/ask", label: "Ask the library", icon: MessageSquareQuote },
   { href: "/compare", label: "Compare", icon: Columns3 },
   { href: "/posts/new", label: "Submit", icon: PlusSquare },
   { href: "/submissions/new", label: "Upload material", icon: Upload },

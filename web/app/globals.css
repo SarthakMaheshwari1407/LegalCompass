@@ -2185,3 +2185,21 @@ a.admin-stat:hover { border-color: var(--brand); }
 .job-facts dd { margin: 0; overflow-wrap: anywhere; }
 .job-error { color: var(--failed-strong); }
 .job-note { color: var(--muted); font-size: 12px; }
+
+/* Ask the library (components/library/AskLibrary.tsx) */
+.ask-library { display: grid; gap: 16px; max-width: 760px; }
+.ask-form { display: grid; gap: 8px; }
+.ask-form label { color: var(--muted); font-size: 12px; font-weight: 700; }
+.ask-form textarea { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; padding: 10px 12px; }
+.ask-form button { justify-self: start; }
+.ask-status { margin: 0; color: var(--muted); font-size: 13px; }
+.ask-answer { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); padding: 16px 18px; }
+.ask-answer p { margin: 0 0 10px; font-size: 14px; line-height: 1.6; }
+.ask-answer p:last-child { margin-bottom: 0; }
+.ask-cite { color: var(--brand); font-size: 12px; font-weight: 700; margin-left: 2px; }
+.ask-sources { margin: 0; padding-left: 22px; font-size: 13px; }
+.ask-sources a { color: var(--brand); font-weight: 600; }
+.ask-note, .ask-empty { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.ask-empty { font-size: 14px; color: var(--ink); }
+.ask-helpline { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--caution-strong); border-radius: 12px; background: var(--caution); padding: 14px 16px; }
+.ask-helpline p { margin: 0; font-size: 14px; line-height: 1.55; }
