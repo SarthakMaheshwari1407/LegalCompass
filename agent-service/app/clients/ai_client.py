@@ -2,7 +2,8 @@
 
 Gemini is the default for the hackathon deployment. Anthropic remains an
 optional provider so changing providers later is an environment change rather
-than another rewrite of every service.
+than another rewrite of every service. AI_PROVIDER=fake swaps in FakeLLM
+(app/clients/fake_llm.py) for tests, load tests and demos: no network, no key.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
+from app.clients.fake_llm import get_fake_llm
 from app.config import settings
 
 OutputModel = TypeVar("OutputModel", bound=BaseModel)
@@ -20,8 +22,10 @@ OutputModel = TypeVar("OutputModel", bound=BaseModel)
 
 def _require_provider() -> str:
     provider = settings.ai_provider
+    if provider == "fake":
+        return provider
     if provider not in {"gemini", "anthropic"}:
-        raise RuntimeError("AI_PROVIDER must be either 'gemini' or 'anthropic'.")
+        raise RuntimeError("AI_PROVIDER must be 'gemini', 'anthropic' or 'fake'.")
     if provider == "gemini" and not settings.gemini_api_key:
         raise RuntimeError(
             "GEMINI_API_KEY is not configured. Set it in the repository-root "
@@ -76,6 +80,14 @@ async def generate_structured(
 ) -> OutputModel:
     """Generate and validate one schema-constrained response."""
     provider = _require_provider()
+
+    if provider == "fake":
+        return await get_fake_llm().generate_structured(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            output_model=output_model,
+            max_output_tokens=max_output_tokens,
+        )
 
     if provider == "gemini":
         response = None
@@ -132,6 +144,13 @@ async def generate_text(
 ) -> str:
     provider = _require_provider()
 
+    if provider == "fake":
+        return await get_fake_llm().generate_text(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            max_output_tokens=max_output_tokens,
+        )
+
     if provider == "gemini":
         response = None
         last_error: Exception | None = None
@@ -179,6 +198,15 @@ async def stream_text(
     max_output_tokens: int,
 ) -> AsyncIterator[str]:
     provider = _require_provider()
+
+    if provider == "fake":
+        async for text in get_fake_llm().stream_text(
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            max_output_tokens=max_output_tokens,
+        ):
+            yield text
+        return
 
     if provider == "gemini":
         last_error: Exception | None = None

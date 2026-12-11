@@ -7,8 +7,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(PROJECT_ROOT / ".env")
-load_dotenv(PROJECT_ROOT / "agent-service" / ".env", override=True)
+# Tests set APP_ENV=test before importing the app (tests/conftest.py) so a
+# developer's real keys in .env can never reach a test run.
+if os.getenv("APP_ENV") != "test":
+    load_dotenv(PROJECT_ROOT / ".env")
+    load_dotenv(PROJECT_ROOT / "agent-service" / ".env", override=True)
 
 
 def _int_env(name: str, default: int) -> int:
@@ -67,10 +70,14 @@ class Settings:
 
     @property
     def active_ai_model(self) -> str:
+        if self.ai_provider == "fake":
+            return "fake"
         return self.gemini_model if self.ai_provider == "gemini" else self.claude_model
 
     @property
     def ai_enabled(self) -> bool:
+        if self.ai_provider == "fake":
+            return True
         if self.ai_provider == "gemini":
             return bool(self.gemini_api_key)
         if self.ai_provider == "anthropic":
