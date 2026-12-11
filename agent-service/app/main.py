@@ -62,6 +62,7 @@ async def health() -> dict:
         "status": "ok",
         "service": "agent-service",
         "environment": settings.environment,
+        "demo_mode": settings.demo_mode,
         "provider": settings.ai_provider,
         "model": settings.active_ai_model,
         "credentials": {
