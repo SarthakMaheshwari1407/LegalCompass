@@ -27,3 +27,6 @@ Outlawed_Datasets/
 *.ppk
 *Server_Details*
 supabase/.temp/
+
+# Local Claude Code settings
+.claude/settings.local.json
