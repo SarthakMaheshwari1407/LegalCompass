@@ -81,8 +81,9 @@ Edit **`web/.env.local`**:
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` from `supabase status` |
 | `INTERNAL_API_KEY` | the **same** secret |
 
-Leave optional keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) empty, not as
-placeholders — any non-empty value is treated as a real key.
+Leave the optional `ANTHROPIC_API_KEY` empty, not as a placeholder — any
+non-empty value is treated as a real key. The Gemini key is also used for
+embeddings (vector Similar Cases).
 
 ## 4. Seed demo data
 
@@ -100,7 +101,15 @@ This creates (password for all: `ChangeMe123!seed`, override with
 | KSLSA, Haveri, Chikkaballapur, Kolar DLSA accounts | verified organisations |
 | Ramanagara DLSA | organisation with a pending verification request |
 
-…and 8 posts (5 approved, 3 pending). The script is safe to re-run.
+…and 8 posts (5 approved, 3 pending) with demo discussions and peer
+reviews. It then embeds the approved posts with Gemini (skipped if
+`GEMINI_API_KEY` is not set). The script is safe to re-run.
+
+After approving more posts, embed them with:
+
+```powershell
+.gent-service\.venv\Scripts\python agent-service\scriptsackfill_embeddings.py
+```
 
 If PowerShell prints a `UnicodeEncodeError`, run
 `$env:PYTHONIOENCODING = "utf-8"` first.
@@ -162,4 +171,4 @@ reading the schema in one place. `supabase db reset` uses the migrations.
 | `failed to connect to the docker API` | Start Docker Desktop and wait until it says "running" |
 | Port 54321/54322 already in use | Another Supabase project is running: `npx supabase@latest stop --all` |
 | `/health` shows `internal_api_key: false`, or AI features show canned answers | `INTERNAL_API_KEY` is missing, a placeholder, or different between the two env files |
-| Similar cases says `retrieval_mode: lexical` or `recent` | Expected for now: embeddings are off until Step 4b |
+| Similar cases says `retrieval_mode: lexical` or `recent` | Posts have no embeddings yet (run the backfill above) or `GEMINI_API_KEY` is missing |
