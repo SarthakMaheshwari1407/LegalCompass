@@ -85,7 +85,11 @@ export function JobTable({ tab, initialRows }: { tab: Exclude<QueueTab, "review"
               )}
             </h2>
             <p className="ingestion-source">
-              {job.target.kind === "submission" ? job.target.organizationName : "Approved post (embedding)"}
+              {job.target.kind === "submission"
+                ? job.target.organizationName
+                : job.target.kind === "post"
+                  ? "Approved post (embedding)"
+                  : "Removes raw files and extracted text after the retention period"}
             </p>
 
             <dl className="job-facts">

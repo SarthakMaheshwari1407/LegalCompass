@@ -25,15 +25,24 @@ export default async function SubmissionPage({ params }: PageProps) {
   const { data, error } = await supabase
     .from("raw_submissions_review")
     .select(
-      "id, original_filename, source_type, redaction_status, redaction_report, redacted_text, redaction_error, created_at",
+      "id, org_id, original_filename, source_type, redaction_status, redaction_report, redacted_text, redaction_error, created_at",
     )
     .eq("id", id)
     .maybeSingle();
   if (error) console.error("SubmissionPage:", error);
   if (!data) notFound();
 
-  // First render shows the current step; the client component polls from there.
   const viewer = await getViewer();
+  // An admin reading another organization's upload is an audited event.
+  if (viewer?.isAdmin && viewer.userId !== data.org_id) {
+    const { error: auditError } = await supabase.rpc("record_submission_view", { p_submission_id: id });
+    if (auditError) {
+      console.error("SubmissionPage audit:", auditError);
+      notFound(); // no audit record, no view
+    }
+  }
+
+  // First render shows the current step; the client component polls from there.
   const progress = viewer ? await loadSubmissionStatus(supabase, id, viewer) : null;
   if (progress && !progress.ok) console.error("SubmissionPage progress:", progress.error);
   const initialStatus = progress?.ok ? progress.status : null;
