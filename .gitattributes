@@ -1,2 +1,4 @@
 # Redaction eval labels are character offsets into these files: keep LF everywhere.
 agent-service/scripts/eval/redaction_dataset/** text eol=lf
+# Shell scripts must keep LF line endings to run under bash.
+*.sh text eol=lf

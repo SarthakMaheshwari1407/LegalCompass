@@ -280,7 +280,7 @@ http://localhost:9100/metrics. For dashboards, run
 at http://localhost:3003 (see docs/OBSERVABILITY.md).
 
 Check the audit log hasn't been tampered with:
-`.\.venv\Scripts\python scriptserify_audit_chain.py`
+`.\.venv\Scripts\python scripts\verify_audit_chain.py`
 
 A risky or long document stops after redact (`waiting_review`) until an admin
 clears it in `/ingestion-queue`. Embedding needs `GEMINI_API_KEY`; without it
@@ -305,6 +305,14 @@ with no key and no cost. Set it in `agent-service/.env`, plus any of:
 
 Answers are placeholders ("Fake title", …), so this is for testing the
 plumbing, not for judging output quality.
+
+### Search benchmarks (synthetic data)
+
+`EMBEDDING_PROVIDER=hashing` swaps Gemini embeddings for a free, local,
+non-semantic embedder. Use it only for benchmarks. To generate 100,000
+synthetic insights, compare indexes and load-test search, see
+docs/SEARCH_BENCHMARKS.md. The load test copies them into `posts`; always
+finish with `.\.venv\Scripts\python scriptsenchmarkench_posts.py unload`.
 
 ## Troubleshooting
 

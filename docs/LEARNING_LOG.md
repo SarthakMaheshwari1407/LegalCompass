@@ -1329,3 +1329,89 @@ embeddings, cache invalidation by dependency, visibility-scoped caches.
    the similarity threshold from data: here paraphrases scored ≥ 0.896
    and different questions ≤ 0.839, and the threshold is set
    conservatively above that range.
+
+## 2026-12-11 — Step 17: Search at scale
+
+**What changed:**
+- A generator for 100,000 **synthetic** insights, plus a local "hashing"
+  embedder (`EMBEDDING_PROVIDER=hashing`), so 100k vectors cost nothing and
+  are reproducible.
+- An index benchmark comparing an exact scan, ivfflat (lists 100 / 316 /
+  1000) and HNSW (m 8 / 16). It reports build time, size, p50/p95 latency and
+  tie-aware recall@10 against exact search.
+- A retrieval-mode benchmark: lexical vs vector vs hybrid on the Step 15
+  eval set with real Gemini embeddings, plus 12 new "hard paraphrases"
+  that avoid each insight's key words.
+- A k6 load test of `/api/search` and `/api/agent/similar-cases` with 100k
+  posts in the real `posts` table, FakeLLM for the re-rank step, and a
+  load/unload script.
+- docs/SEARCH_BENCHMARKS.md with every number, command and caveat.
+
+**Why:** "we use pgvector" means nothing in an interview without numbers.
+This step measures what the index costs, what recall it buys, whether
+hybrid beats either half, and where the system falls over.
+
+**What I found:**
+- **Indexes.** At 100k rows the exact scan takes 381 ms. The production
+  HNSW index (m=16, ef_construction=64) takes 3.4 ms with recall@10 of 0.93
+  at the default ef_search=40, and 0.98 at ef_search=200. It is slow to
+  build (138 s serially).
+- **Retrieval modes.** Lexical search drops to 0.833 recall on the hard
+  paraphrases; vector and hybrid stay at 1.0. Hybrid ranks the right post
+  slightly lower there, because RRF trusts the wrong lexical hits equally.
+- **Load.** Search p95 is over 500 ms even at 1 rps (one request is about
+  0.7 s), and throughput tops out at about 4–5 rps. Postgres was at ~570%
+  CPU of 6 cores. The cause is `ILIKE '%q%'` on four columns: a sequential
+  scan of every row. On top of that, the RLS policies call `auth.uid()` and
+  `is_verified_org()` once per row: 343 ms with RLS vs 117 ms without.
+  Wrapping them as `(select auth.uid())` gave 434 → 272 ms in a rolled-back
+  test.
+
+**Concepts used:**
+- approximate nearest neighbour search;
+- HNSW (m, ef_construction, ef_search) vs ivfflat (lists, probes);
+- recall@k against exact search, and ties;
+- feature hashing;
+- reciprocal rank fusion, MRR;
+- open-model load testing (constant arrival rate) vs closed-model;
+- saturation and queueing (latency explodes past capacity);
+- EXPLAIN ANALYZE, and RLS cost via initplans.
+
+**Mistakes I hit:**
+- Recall plateaued at 0.966 when it should have reached 1.0. Templated
+  texts produce exact distance ties, and the index returned equally near
+  but different ids. Fixed by making recall tie-aware.
+- The planner skipped the ivfflat index at lists=1000. It costs the index
+  with the current probes, so probes must be set before checking the plan.
+  Indexed runs now set `enable_seqscan = off`.
+- The parallel HNSW build crashed: Docker gives Postgres only 64 MB of
+  /dev/shm. Builds now run serially.
+- Docker volume paths from Git Bash on Windows were mangled (MSYS path
+  conversion). The fix was `pwd -W` and `MSYS_NO_PATHCONV=1`.
+
+**Alternatives considered:**
+- Real Gemini embeddings for all 100k: about 100k paid calls, and the
+  free tier is a few hundred a day.
+- A dedicated vector DB: unnecessary, since pgvector answers in 3–5 ms at
+  this scale, and the real bottleneck was elsewhere.
+- Fixing the search query and the RLS policies in this PR: they change
+  search behaviour and security policy, so they need their own reviewed
+  PR.
+
+**Likely interview questions:**
+1. *HNSW or ivfflat?*
+   - HNSW: better latency/recall and no retraining as data grows, but a
+     slower build and more memory.
+   - ivfflat: builds fast, but its lists go stale and recall depends on
+     probes.
+   - Measure recall against exact search on your own data.
+2. *How did you find the bottleneck?*
+   Load until latency explodes, check which process is hot (Postgres at
+   570% CPU), then EXPLAIN ANALYZE the hot query as the real role with
+   RLS. That showed a sequential scan with per-row policy functions.
+3. *Why is p95 already high at low load, and why does it explode past
+   ~4 rps?*
+   - The per-request service time is already ~0.7 s.
+   - Once arrivals exceed capacity, requests queue: latency grows without
+     bound and some time out.
+   - Fixing the service time (an index instead of a scan) moves the knee.
