@@ -34,6 +34,7 @@ below) MUST be the exact same model agent-service uses when embedding a
 user's query for Similar Cases, or similarity scores will be silently wrong.
 """
 
+import json
 import os
 import uuid
 from datetime import datetime, timezone
@@ -676,12 +677,98 @@ def seed_posts(org_ids: dict[str, str], admin_id: str) -> None:
         print(f"Seeded: {post['title']} — {org_name} [{post['status']}]{note}")
 
 
+# ---------------------------------------------------------------------------
+# Demo discussions and peer reviews (text in seed_discussions.json)
+# ---------------------------------------------------------------------------
+REVIEWER_EMAIL = "reviewer@seed.outlawedotr.local"
+REVIEWER_NAME = "OTR Demo Peer Reviewer"
+DISCUSSIONS_FILE = Path(__file__).with_name("seed_discussions.json")
+
+
+def seed_reviewer() -> str:
+    """A verified peer-reviewer account, so posts can show peer reviews."""
+    reviewer_id = get_or_create_user(REVIEWER_EMAIL, REVIEWER_NAME)
+    supabase.table("profiles").update(
+        {"role": "reviewer", "reviewer_status": "verified"}
+    ).eq("id", reviewer_id).execute()
+    return reviewer_id
+
+
+def seeded_id(*parts: str) -> str:
+    """Deterministic id, so re-running the seed never duplicates rows."""
+    return str(uuid.uuid5(SEED_NAMESPACE, "/".join(parts)))
+
+
+def insert_if_missing(table: str, row: dict) -> bool:
+    existing = supabase.table(table).select("id").eq("id", row["id"]).limit(1).execute()
+    if existing.data:
+        return False
+    supabase.table(table).insert(row).execute()
+    return True
+
+
+def seed_discussions(org_ids: dict[str, str], reviewer_id: str) -> None:
+    content = json.loads(DISCUSSIONS_FILE.read_text(encoding="utf-8"))
+    verified_keys = [key for key, org in ORGS.items() if org["verified"]]
+    post_orgs = {post["title"]: post["org_key"] for post in SEED_POSTS}
+
+    for title, seed in content["discussions"].items():
+        post_id = post_id_for(title)
+        owner_key = post_orgs[title]
+        # Other verified organisations take part in each thread.
+        others = [org_ids[key] for key in verified_keys if key != owner_key]
+
+        # (index, parent index, author id, anonymous, body)
+        thread = [
+            (1, None, others[0], False, seed["opening"]),
+            (2, 1, others[1], False, seed["practicalStep"]),
+            (3, None, others[2], False, seed["evidenceQuestion"]),
+            (4, 3, org_ids[owner_key], True, seed["evidenceReply"]),
+            (5, None, others[0], False, seed["caution"]),
+            (6, None, others[1], False, seed["adaptation"]),
+            (7, 6, others[2], False,
+             f"Could you share the checklist or facilitation note you used for {seed['topic']}? "
+             "A reusable one-page version would make this much easier to test in another district."),
+        ]
+        created = 0
+        for index, parent, author_id, anonymous, body in thread:
+            created += insert_if_missing("comments", {
+                "id": seeded_id(title, "comment", str(index)),
+                "post_id": post_id,
+                "parent_comment_id": seeded_id(title, "comment", str(parent)) if parent else None,
+                "author_id": author_id,
+                "is_anonymous": anonymous,
+                "body": body,
+            })
+
+        # A few upvotes so comment scores aren't all zero.
+        for voter in others:
+            supabase.table("comment_votes").upsert(
+                {"comment_id": seeded_id(title, "comment", "1"), "user_id": voter, "value": 1},
+                on_conflict="comment_id,user_id",
+            ).execute()
+
+        print(f"Discussion: {title} (+{created} comments)")
+
+    for title, reviews in content["peer_reviews"].items():
+        for index, review in enumerate(reviews, start=1):
+            insert_if_missing("peer_reviews", {
+                "id": seeded_id(title, "review", str(index)),
+                "post_id": post_id_for(title),
+                "reviewer_id": reviewer_id,
+                **review,
+            })
+        print(f"Peer reviews: {title} ({len(reviews)})")
+
+
 if __name__ == "__main__":
     print("Seeding OUTLAWED OTR demo data...")
     admin_id = seed_admin()
     seed_reader()
+    reviewer_id = seed_reviewer()
     org_ids = seed_organizations()
     seed_posts(org_ids, admin_id)
+    seed_discussions(org_ids, reviewer_id)
     print("Done.")
     print(
         "\nThree access surfaces are seeded: reader@seed.outlawedotr.local, "

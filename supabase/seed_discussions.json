@@ -1,0 +1,96 @@
+{
+  "discussions": {
+    "Cybercrime Awareness Is Missing From Standard PLV Training": {
+      "topic": "cybercrime referrals",
+      "opening": "This matches what our district teams are seeing. Cyber-fraud complaints now arrive alongside domestic-violence and entitlement matters, but the referral map is still unclear.",
+      "practicalStep": "We added a one-page evidence-preservation checklist covering device safety, acknowledgement numbers, and escalation to the cybercrime portal.",
+      "evidenceQuestion": "Was confidence measured after participants handled a real referral, or immediately after training? That separates workshop confidence from retained practice.",
+      "evidenceReply": "In our pilot we checked again after six weeks and asked for one anonymised referral example. Confidence fell slightly, but the evidence-preservation steps were still recalled.",
+      "caution": "Avoid asking survivors to repeatedly forward screenshots. Training must pair referral knowledge with consent, device safety, and minimum-data handling.",
+      "adaptation": "For our taluk teams we would add the district cyber-cell contact, Kannada screenshots of the portal, and a role-play where the first authority does not respond."
+    },
+    "Interactive, Local-Language Training Reduced Fear of Police Non-Response": {
+      "topic": "local-language trust building",
+      "opening": "The useful shift is naming the earlier police experience instead of treating mistrust as a knowledge deficit. Participation improved once facilitators invited that history into the room.",
+      "practicalStep": "We used Kannada role-plays with the exact words a PLV could use at the station, followed by a debrief on what to do if acknowledgement is refused.",
+      "evidenceQuestion": "Was the improvement linked to Kannada delivery, the interactive format, or the presence of a trusted local facilitator? Those conditions should be separated.",
+      "evidenceReply": "Participants said language mattered most, but the facilitator relationship mattered too. A translated lecture alone did not create the same willingness to practise difficult conversations.",
+      "caution": "A general message that the system works can invalidate people who have already faced non-response. The route must include escalation after the first failure.",
+      "adaptation": "We would repeat the scenario three months later and track whether PLVs actually used the DLSA escalation route, not only whether they remembered it."
+    },
+    "A Shared Repository Was the Ecosystem's Own Idea": {
+      "topic": "a shared OTR learning repository",
+      "opening": "A shared repository will be trusted only if contributors can see how an insight moved from raw discussion to reviewed publication. The review trail matters as much as search.",
+      "practicalStep": "Please preserve failed approaches and changes requested by reviewers. Those details are often removed from reports but are the most useful part for another organization.",
+      "evidenceQuestion": "What would count as repository use: page views, saved insights, or a documented programme decision that changed after reading one?",
+      "evidenceReply": "We would count an insight as reused only when a team records what it adapted and why. Search traffic is useful operationally, but it is not evidence of knowledge-to-action.",
+      "caution": "Do not publish raw workshop discussion as institutional truth. Contributors need redaction, review, and a right to correct how their experience was interpreted.",
+      "adaptation": "A lightweight quarterly curation meeting could retire outdated guidance, merge duplicates, and ask the original organization whether the conditions still hold."
+    },
+    "Confusion Regarding Funds: What Districts Don't Track": {
+      "topic": "PLV compensation tracking",
+      "opening": "The absence of a common compensation record is itself an operational finding. Teams cannot compare delays when each district uses a different category or no register at all.",
+      "practicalStep": "We started with four fields only: activity date, approved amount, payment date, and reason for delay. That was enough to reveal where the process stalled.",
+      "evidenceQuestion": "Are the reported differences caused by policy variation, budget release timing, or inconsistent recording? The intervention depends on which explanation is true.",
+      "evidenceReply": "Our review found all three, but missing records were the largest barrier. We could not responsibly label a district as delayed until the ledger was reconciled.",
+      "caution": "Publishing district comparisons before validating the underlying records could unfairly blame frontline staff and make future data sharing less likely.",
+      "adaptation": "I would pilot one shared monthly template with two districts before proposing a statewide dashboard. The definitions need agreement before the software."
+    },
+    "Bridging the Formal and the Informal": {
+      "topic": "formal recognition of PLV practice",
+      "opening": "Changing officials’ perception of PLVs is valuable, but it only becomes institutional when a routine or decision right changes after the training.",
+      "practicalStep": "One district added PLVs to the weekly referral review and named a staff contact for escalations. That small process change was more durable than the workshop pledge.",
+      "evidenceQuestion": "Which observable practice changed after officials reported greater confidence in PLVs? Attitude data alone cannot show whether access improved.",
+      "evidenceReply": "We saw more invitations to case-review meetings, but not a consistent rise in formal referrals. The insight should therefore claim a relationship shift, not system-wide integration.",
+      "caution": "Do not make individual PLVs dependent on one supportive officer. Staff transfers can erase progress unless the practice is written into the district routine.",
+      "adaptation": "We would pair the dialogue with a 90-day action sheet naming the responsible officer, the PLV role, and the review date for each promised change."
+    },
+    "Deployment Without a System: Why PLV Impact Depends on One Person": {
+      "topic": "strategic PLV deployment",
+      "opening": "This explains why good outcomes disappear when one coordinator moves. Deployment decisions are being carried in a person’s memory rather than in a shared operating process.",
+      "practicalStep": "A simple coverage map of court, police-station, prison, and community touchpoints helped us see where PLVs were duplicated and where nobody was assigned.",
+      "evidenceQuestion": "What minimum information is needed to move from ad-hoc placement to strategy without creating a reporting burden that PLVs cannot maintain?",
+      "evidenceReply": "We used location, language, availability, referral volume, and supervisor. Anything more detailed was rarely updated and quickly became misleading.",
+      "caution": "A deployment matrix can look efficient while ignoring safety, travel time, caste dynamics, disability access, and the trust a PLV has already built locally.",
+      "adaptation": "We would review the map with PLVs themselves every quarter rather than treating it as a management-only allocation exercise."
+    },
+    "The Identity Crisis of PLVs": {
+      "topic": "PLV workload and role clarity",
+      "opening": "Layering PLV duties onto ASHA, Anganwadi, and teaching work makes the programme depend on invisible labour. Recognition without workload adjustment is not enough.",
+      "practicalStep": "Our coordinators now ask what existing duty will be paused before assigning a new PLV task. That one question exposes when the plan assumes unlimited availability.",
+      "evidenceQuestion": "Was workload measured in hours, missed primary-job duties, or emotional burden? Each would lead to a different safeguard.",
+      "evidenceReply": "We captured weekly hours and missed duties, then added a short wellbeing check. The interviews showed that unpredictable calls were more disruptive than total hours alone.",
+      "caution": "Role-clarity documents can shift responsibility onto PLVs without giving them authority, supervision, transport, or a route to decline unsafe assignments.",
+      "adaptation": "I would co-design a role boundary with workers and supervisors, including tasks that are explicitly out of scope and how urgent referrals are handed over."
+    },
+    "Long-Tenured PLVs Want Validation, New PLVs Want Courage": {
+      "topic": "tenure-sensitive PLV training",
+      "opening": "Separating new and experienced PLVs is important because the same exercise can feel intimidating to one group and repetitive to the other.",
+      "practicalStep": "We paired a short shared foundation with two breakouts: supported scenario practice for new PLVs and case reflection plus mentoring skills for experienced PLVs.",
+      "evidenceQuestion": "Did participants choose their track, or were they assigned by years of service? Tenure alone may not reflect confidence or case exposure.",
+      "evidenceReply": "Self-selection worked better. Several long-tenured PLVs chose the foundation track, while newer volunteers with prior community work chose advanced scenarios.",
+      "caution": "Calling one group advanced can create hierarchy. Frame the tracks around current learning needs and let participants move without explanation.",
+      "adaptation": "We would begin with a private confidence-and-exposure check, then build mixed pairs later so experience travels without dominating the room."
+    }
+  },
+  "peer_reviews": {
+    "The Identity Crisis of PLVs": [
+      {
+        "strength": "Rigorous diagnosis of the structural bottleneck rather than placing blame on frontline workers.",
+        "concern": "Does not yet specify how DLSAs will coordinate with the Women & Child Development department.",
+        "risk": "Risk of PLV burnout if dual-reporting persists without a dedicated ombudsperson.",
+        "recommendation": "Create a formal single-window DLSA reporting portal with dedicated duty time credit.",
+        "missing_context": "State-level MOU guidelines between legal services authorities and healthcare/ASHA unions."
+      }
+    ],
+    "Cybercrime Awareness Is Missing From Standard PLV Training": [
+      {
+        "strength": "Accurately identifies emerging online financial fraud and harassment targeting vulnerable populations.",
+        "concern": "Paralegals need specific legal training on Section 66D IT Act and 1930 Helpline workflows.",
+        "risk": "Volunteers giving informal advice on frozen bank accounts without formal banking liaisons.",
+        "recommendation": "Pair every PLV cluster with an empanelled cyber-law advocate for instant case triage.",
+        "missing_context": "Turnaround times for police cyber cells in rural districts."
+      }
+    ]
+  }
+}
