@@ -504,3 +504,101 @@ it).
    No: it is at-least-once execution with fenced commits. A handler can
    run twice, but only one run's result is saved, so handlers must not
    cause side effects outside that transaction.
+
+## 2026-12-11 — Step 8: Real pipeline stages
+
+**What changed:** The worker's stub handlers are replaced by real stages in
+`agent-service/app/worker/pipeline.py`:
+- **extract** downloads the upload and extracts its text. Unsupported, empty
+  or too-large files fail permanently.
+- **redact** sends at most `REDACTION_CONCURRENCY` chunks to the LLM at
+  once, checkpoints every chunk in the new `redaction_chunks` table, and
+  then either clears the document (queueing structure) or parks it in
+  `waiting_review`.
+- **structure** turns cleared text into a *draft* post linked to the
+  submission.
+- **embed_post** stores the vector of an approved post.
+
+Two triggers enqueue work in the same transaction as the change that causes
+it: approving a post queues `embed_post`, and an admin clearing a reviewed
+submission queues `structure`. Uploads now return `202 Accepted`. The old
+synchronous `/ingest/redact` route is removed: with real worker stages it
+would have redacted every upload twice. 129 Python tests (34 new).
+
+**Concepts used:** checkpointing / resumable work, content hashing as a
+cache key, bounded concurrency with `asyncio.Semaphore`, `gather(...,
+return_exceptions=True)`, the transactional outbox idea (enqueue in the
+same transaction via triggers), `202 Accepted` for async work, defence in
+depth (structure re-checks that text was cleared).
+
+**Why this design:**
+- *Checkpoints per chunk.* A 40-chunk transcript that hits a 429 on chunk 37
+  would otherwise re-send all 40 chunks on retry, paying for 36 LLM calls
+  again. Each finished chunk is stored under a SHA-256 of its text, so the
+  retry re-sends only chunks with no matching checkpoint. Hashing (not just
+  the chunk number) means a stored result is reused only for *exactly* the
+  same input: if the chunk size changes, every chunk is redone.
+- *Checkpoints sit outside the fence, on purpose.* Everything else a stage
+  saves goes through the fenced transaction. A checkpoint is written the
+  moment a chunk finishes, because surviving a later failure is its whole
+  point. That is safe because it is a cache: if a worker that lost its
+  lease writes one, it is an equally valid redaction of the same text.
+- *Bounded concurrency.* `asyncio.gather` on every chunk at once lets one
+  long document fire dozens of simultaneous calls and trip the provider's
+  rate limit for every other upload. A semaphore caps it per document.
+  `return_exceptions=True` lets the chunks that can succeed finish (and be
+  checkpointed) before the failure is reported.
+- *Pure decision logic.* `summarise()` (cleared vs manual review) is now a
+  pure function of the chunk results, tested without any LLM or database.
+- *Triggers for "approve → embed" and "clear → structure".* Same reasoning
+  as the upload trigger in Step 6: the follow-up job commits or rolls back
+  with the change that caused it, whichever route or script makes the
+  change. Only admins and the service role can approve posts or clear
+  redactions, so orgs can't use these triggers to skip review (tested).
+- *embed_post jobs belong to a post.* Posts written by hand in the editor
+  have no upload behind them, so `submission_id` is null for embed jobs, and
+  a partial unique index keeps one embed job per post. Re-approval resets
+  that row. If a worker is embedding the old text at that moment, the reset
+  changes `attempts`, so its fenced completion is rejected and the stale
+  vector is discarded.
+- *Structure re-checks clearance.* The job should only exist for cleared
+  text, but the handler refuses anything not `cleared` anyway: a bug
+  elsewhere must not send unredacted text to the model.
+
+**Tested by breaking it.** Ignoring checkpoints (random hashes) makes the
+"chunk 3 of 5" test fail; removing the clearance check makes the "refuses
+uncleared text" test fail. While doing this, the test safety net from Step 5
+fired: the mutation plugin imported the app before `conftest.py` could switch
+it to test mode, and the suite refused to start instead of risking a real
+LLM call.
+
+**Smoke test on the real stack:** upload through the web API (202) → the
+worker downloads the file from local Supabase storage → extract → redact
+(FakeLLM) → structure → a draft post linked to the submission; approving it
+through the admin API queued `embed_post`.
+
+**Alternatives considered:** keep the synchronous route and only use the
+queue for retries (two code paths doing the same job, and still a long
+request); one LLM call per document instead of chunks (long transcripts
+exceed what the model handles reliably, and one failure loses everything);
+checkpoint inside the fenced transaction (then a failure on chunk 37 rolls
+back chunks 1–36 too, which defeats the purpose); enqueue embeddings from
+the approval API route (misses approvals made any other way: SQL, scripts,
+future routes).
+
+**Likely interview questions:**
+1. *A long document fails halfway through redaction. What does the retry
+   cost?*
+   Only the failed chunks. Each finished chunk was checkpointed under a hash
+   of its text, so the retry reuses those results and re-sends just the
+   chunks without one.
+2. *Why is the checkpoint write allowed outside the fenced transaction when
+   nothing else is?*
+   It's a cache keyed by the input's hash, and any valid redaction of that
+   chunk is acceptable, so a duplicate write from a stale worker is
+   harmless. The verdict, status and the next job still go through the
+   fence.
+3. *Why return 202 instead of 200 from the upload endpoint?*
+   The work hasn't happened yet. 202 means "accepted for processing"; the
+   client follows the submission's status instead of holding a connection
+   open for minutes.

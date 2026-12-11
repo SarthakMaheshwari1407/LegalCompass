@@ -1,13 +1,11 @@
 """Embedding helpers for posts and queries.
 
-Every post vector — live, backfilled or seeded — is built by
-build_embedding_source + embed_text from this package, so seeded and freshly
-submitted posts land in the same vector space.
+Every post vector — from the worker's embed_post stage, the backfill script
+or the seed — is built by build_embedding_source + embed_text, so seeded and
+freshly approved posts land in the same vector space.
 """
 
 from __future__ import annotations
-
-from fastapi.concurrency import run_in_threadpool
 
 from app.clients.embeddings_client import embed_text
 from app.clients.supabase_client import get_supabase_admin_client
@@ -28,41 +26,6 @@ async def embed_query(query: str) -> list[float] | None:
     if not settings.embeddings_enabled:
         return None
     return await embed_text(query, "query")
-
-
-async def embed_post(post_id: str) -> bool:
-    """Compute and store one post's embedding. Returns False when disabled.
-
-    Writing `embedding` on an approved post does not unpublish it: the
-    moderation trigger exempts the service role. See the note on
-    reset_status_on_org_edit in supabase/schema.sql.
-    """
-    if not settings.embeddings_enabled:
-        return False
-
-    client = get_supabase_admin_client()
-
-    def _fetch():
-        return (
-            client.table("posts")
-            .select("id, title, problem, key_takeaway")
-            .eq("id", post_id)
-            .maybe_single()
-            .execute()
-        )
-
-    result = await run_in_threadpool(_fetch)
-    post = getattr(result, "data", None)
-    if not post:
-        return False
-
-    vector = await embed_text(build_embedding_source(post), "document")
-
-    def _update():
-        return client.table("posts").update({"embedding": vector}).eq("id", post_id).execute()
-
-    await run_in_threadpool(_update)
-    return True
 
 
 async def backfill_missing_embeddings(log=print) -> tuple[int, int]:

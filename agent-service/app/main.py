@@ -7,7 +7,6 @@ from app.deps import PLACEHOLDER_KEYS, verify_internal_key  # noqa: F401 (re-exp
 from app.routers import (
     applicability,
     discussion_summary,
-    ingestion,
     rag_query,
     similar_cases,
     structure,
@@ -30,7 +29,6 @@ app = FastAPI(
 # would be the one change that makes the internal key bypassable.
 
 app.include_router(structure.router)
-app.include_router(ingestion.router)
 app.include_router(similar_cases.router)
 app.include_router(applicability.router)
 app.include_router(discussion_summary.router)

@@ -906,8 +906,10 @@ create type job_stage as enum ('extract', 'redact', 'structure', 'embed_post');
 
 create table ingestion_jobs (
   id bigint generated always as identity primary key,
-  submission_id uuid not null references raw_submissions(id) on delete cascade,
-  -- set once the structure stage has created a draft post
+  -- null only for embed_post jobs: those belong to a post, and a post
+  -- written by hand in the editor has no upload behind it
+  submission_id uuid references raw_submissions(id) on delete cascade,
+  -- the draft post the structure stage created, or the post to embed
   post_id uuid references posts(id) on delete cascade,
   stage job_stage not null,
   status job_status not null default 'queued',
@@ -929,7 +931,11 @@ create table ingestion_jobs (
   updated_at timestamptz not null default now(),
 
   -- one job per stage per submission: re-running a stage updates its row
-  unique (submission_id, stage)
+  unique (submission_id, stage),
+  constraint ingestion_jobs_target_check check (
+    (stage = 'embed_post' and post_id is not null)
+    or (stage <> 'embed_post' and submission_id is not null)
+  )
 );
 
 -- The claim query only ever looks at queued jobs that are due, and the
@@ -937,6 +943,9 @@ create table ingestion_jobs (
 -- small: finished jobs (the vast majority, eventually) are not in them.
 create index ingestion_jobs_due_idx on ingestion_jobs (run_after) where status = 'queued';
 create index ingestion_jobs_lease_idx on ingestion_jobs (lease_until) where status = 'running';
+-- One embed job per post; re-approving a post re-queues the same row.
+create unique index ingestion_jobs_embed_post_key
+  on ingestion_jobs (post_id) where stage = 'embed_post';
 
 create or replace function public.touch_ingestion_job()
 returns trigger
@@ -1018,6 +1027,85 @@ order by j.submission_id, j.created_at desc, j.id desc;
 
 revoke all on submission_progress from anon;
 grant select on submission_progress to authenticated;
+
+-- ------------------------------------------------------------
+-- 1. Redaction checkpoints
+-- ------------------------------------------------------------
+-- One row per redacted chunk. chunk_hash is a SHA-256 of the chunk's text,
+-- so a stored result is only reused for exactly the same input (if the chunk
+-- size setting changes, every chunk is redone). `result` holds the model's
+-- RedactionChunkResult: redacted text and counts, never the original text.
+-- Written by the worker as each chunk finishes, deliberately outside the
+-- job's fenced transaction: it is a cache of a deterministic-enough result,
+-- so a second writer (a worker that lost its lease) storing an equally valid
+-- redaction of the same chunk is harmless.
+create table redaction_chunks (
+  submission_id uuid not null references raw_submissions(id) on delete cascade,
+  chunk_index int not null check (chunk_index >= 1),
+  chunk_hash text not null,
+  result jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (submission_id, chunk_index)
+);
+
+-- Service role only: no policies, and no table privileges for client roles.
+alter table redaction_chunks enable row level security;
+revoke all on redaction_chunks from anon, authenticated;
+
+-- ------------------------------------------------------------
+-- 3. Approval enqueues embedding
+-- ------------------------------------------------------------
+-- Fires on the transition INTO approved (first approval, or re-approval
+-- after an edit sent the post back to pending). The conflict branch resets
+-- an existing job. If a worker is embedding the old text at that moment,
+-- attempts drops to 0, so that worker's fenced completion matches nothing
+-- and the stale vector is discarded; the job then runs again on the new text.
+create or replace function public.enqueue_embed_on_approval()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'approved' and old.status is distinct from 'approved' then
+    insert into public.ingestion_jobs (post_id, stage)
+    values (new.id, 'embed_post')
+    on conflict (post_id) where stage = 'embed_post'
+    do update set
+      status = 'queued', attempts = 0, run_after = now(),
+      locked_by = null, lease_until = null, last_error = null;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger trg_posts_enqueue_embed
+after update of status on public.posts
+for each row execute function public.enqueue_embed_on_approval();
+
+-- ------------------------------------------------------------
+-- 4. Clearing a reviewed submission enqueues structuring
+-- ------------------------------------------------------------
+-- The redact stage parks a risky document in waiting_review and stops. Only
+-- privileged actors can move redaction_status (see the redaction guard), so
+-- this fires only when an admin (or the service role) clears it.
+create or replace function public.enqueue_structure_after_review()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.redaction_status = 'needs_manual_review' and new.redaction_status = 'cleared' then
+    update public.ingestion_jobs
+    set status = 'succeeded'
+    where submission_id = new.id and stage = 'redact' and status = 'waiting_review';
+
+    insert into public.ingestion_jobs (submission_id, stage)
+    values (new.id, 'structure')
+    on conflict (submission_id, stage) do nothing;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger trg_raw_submissions_enqueue_structure
+after update of redaction_status on public.raw_submissions
+for each row execute function public.enqueue_structure_after_review();
 
 -- ============================================================
 -- STORAGE POLICIES — raw-submissions bucket

@@ -9,7 +9,7 @@ import sys
 
 from app.config import settings
 from app.worker.db import create_pool
-from app.worker.handlers import STUB_STAGES
+from app.worker.pipeline import Pipeline
 from app.worker.runner import Worker, WorkerConfig
 
 log = logging.getLogger("app.worker")
@@ -30,7 +30,7 @@ async def _run(database_url: str) -> None:
     config = WorkerConfig.from_settings()
     # Each slot uses one connection at a time, plus one for its heartbeat.
     async with create_pool(database_url, max_size=config.concurrency * 2) as pool:
-        worker = Worker(pool, config=config)
+        worker = Worker(pool, handlers=Pipeline(pool).handlers(), config=config)
         _install_signal_handlers(worker)
         await worker.run()
 
@@ -42,11 +42,6 @@ def main() -> int:
     if not settings.database_url:
         log.error("DATABASE_URL is not set. Add it to agent-service/.env (see .env.example).")
         return 1
-    if STUB_STAGES:
-        log.warning(
-            "stages %s are stubs: they pass jobs through without doing the work",
-            ", ".join(sorted(STUB_STAGES)),
-        )
     if sys.platform == "win32":
         # psycopg's async mode can't use Windows' default Proactor event loop.
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
